@@ -1,0 +1,42 @@
+# Engenharia reversa e estudo — Trilhas Locais
+
+## Objetivo e fluxo
+
+Catálogo local de trilhas e planejamento por ritmo. bin/trilhas.dart liga os comandos ao catálogo persistente e storage.dart cuida do arquivo. pace.dart estima tempo a partir das entradas disponíveis.
+
+**Tecnologias identificadas** · Dart.
+
+**Revisão de referência** · `627e658b4fec`.
+
+## Mapa do código
+
+| Caminho | Papel de leitura | Símbolos selecionados |
+| --- | --- | --- |
+| [bin/main.dart](../bin/main.dart) | Ponto de leitura para entrada ou composição | `check`, `runTests`, `main` |
+| [bin/trilhas.dart](../bin/trilhas.dart) | Implementação | `main` |
+| [lib/pace.dart](../lib/pace.dart) | Implementação | `TrailEstimate`, `TrailTimePlanner`, `estimateMinutes`, `plan`, `report` |
+| [lib/persistent_trails.dart](../lib/persistent_trails.dart) | Implementação | `Difficulty`, `Trail`, `TrailCatalog` |
+| [lib/storage.dart](../lib/storage.dart) | Implementação | `TrailCatalogStorage`, `saveNew`, `load`, `encode` |
+| [lib/trails.dart](../lib/trails.dart) | Implementação | `Trail`, `TrailCatalog`, `add`, `favorite` |
+
+## Configuração e referências
+
+Ambiente e dependências: [pubspec.yaml](../pubspec.yaml).
+
+## Roteiro de estudo e desenvolvimento
+
+1. Comece pelo fluxo descrito acima e localize seus pontos de entrada no mapa. Acompanhe uma entrada válida até a transformação ou a resposta.
+2. Abra um teste relacionado ao fluxo e descreva qual regra ele protege. Compare o tratamento esperado para entradas válidas, inválidas e nos limites.
+3. Ao adicionar uma regra, determine qual módulo controla o dado e cubra o caso nesse nível. Em seguida, confira o efeito no comando, na API ou na interface de entrada.
+
+**Pergunta de entrevista**
+
+Quais entradas deveriam alterar a previsão de duração, mantendo o percurso original?
+
+## Testes versionados
+
+Arquivos para começar a leitura dos cenários de teste: [test/catalog_test.dart](../test/catalog_test.dart), [test/pace_test.dart](../test/pace_test.dart), [test/storage_test.dart](../test/storage_test.dart).
+
+Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml).
+
+[Voltar ao README](../README.md).
