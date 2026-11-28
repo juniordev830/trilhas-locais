@@ -1,5 +1,7 @@
 # Trilhas Locais
 
+**Navegação** · [Funcionalidades](#funcionalidades) · [Executar](#executar) · [Escopo atual](#escopo-atual) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualmente, filtrando por distância, dificuldade e favoritos — **sem coletar geolocalização**.
 
 ## Funcionalidades
@@ -66,3 +68,9 @@ dart run test/storage_test.dart
 ```
 
 O catálogo persistente aceita até 10.000 trilhas e distâncias máximas de consulta de até 500 km, coerentes com o limite dos registros. Nomes de trilhas rejeitam caracteres de controle (quebras de linha, tabulações e sequências ANSI), mantendo acentos portugueses válidos.
+
+## Código e roteiro de estudo
+
+Quais entradas deveriam alterar a previsão de duração, mantendo o percurso original? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
