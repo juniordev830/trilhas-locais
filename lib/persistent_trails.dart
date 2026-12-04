@@ -63,6 +63,7 @@ class Trail {
 class TrailCatalog {
   final List<Trail> trails;
   final Set<String> favorites;
+  late final Set<String> _trailIds;
 
   TrailCatalog(List<Trail> source, {Set<String>? favorites})
       : trails = List.unmodifiable(source),
@@ -70,16 +71,17 @@ class TrailCatalog {
     if (trails.length > 10000) {
       throw ArgumentError('Limite de 10000 trilhas excedido');
     }
-    if (trails.map((trail) => trail.id).toSet().length != trails.length) {
+    _trailIds = trails.map((trail) => trail.id).toSet();
+    if (_trailIds.length != trails.length) {
       throw ArgumentError('ID de trilha duplicado');
     }
-    if (!this.favorites.every((id) => trails.any((trail) => trail.id == id))) {
+    if (!this.favorites.every(_trailIds.contains)) {
       throw ArgumentError('Favorita referencia trilha inexistente');
     }
   }
 
   TrailCatalog withFavorite(String id, bool selected) {
-    if (!trails.any((trail) => trail.id == id)) {
+    if (!_trailIds.contains(id)) {
       throw ArgumentError('Trilha nao encontrada: $id');
     }
     final updated = Set<String>.from(favorites);

@@ -50,6 +50,15 @@ void main() {
     difficulty: Difficulty.facil,
   ));
   fails(() => TrailCatalog(many));
+  final sample = many.take(6000).toList();
+  final all = sample.map((trail) => trail.id).toSet();
+  final indexed = TrailCatalog(sample, favorites: all);
+  check(indexed.find(favoritesOnly: true).length == 6000, 'todos os favoritos válidos');
+  final without = indexed.withFavorite(sample.last.id, false);
+  check(without.favorites.length == 5999 && indexed.favorites.length == 6000,
+    'remoção não afeta catálogo original');
+  fails(() => TrailCatalog(sample, favorites: {...all, 'inexistente'}));
+
   check(catalog.find(maxKilometers: 500).length == 3, 'max boundary');
 
   print('PASS: distance, difficulty, favorites, ordering, validation and JSON report');
