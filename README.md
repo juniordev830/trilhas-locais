@@ -74,3 +74,13 @@ O catálogo persistente aceita até 10.000 trilhas e distâncias máximas de con
 Quais entradas deveriam alterar a previsão de duração, mantendo o percurso original? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+### Reservar tempo para pausas
+
+```sh
+dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --pausa=20
+```
+
+O filtro considera 70 minutos para caminhada. `tempo_estimado_min` não
+inclui a pausa e o catálogo não é alterado. Veja a
+[especificação da reserva](docs/SPEC-TEMPO-DE-PAUSA.md).
