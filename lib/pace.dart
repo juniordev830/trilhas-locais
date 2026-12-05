@@ -33,6 +33,7 @@ class TrailTimePlanner {
   static List<TrailEstimate> plan(
     TrailCatalog catalog, {
     required int availableMinutes,
+    int reserveMinutes = 0,
     double speedKmH = 4,
     double? maxKilometers,
     Difficulty? difficulty,
@@ -44,6 +45,10 @@ class TrailTimePlanner {
     if (!speedKmH.isFinite || speedKmH < 1 || speedKmH > 12) {
       throw ArgumentError('Ritmo deve estar entre 1 e 12 km/h');
     }
+    if (reserveMinutes < 0 || reserveMinutes > availableMinutes) {
+      throw ArgumentError('Pausa deve estar entre zero e o tempo disponivel');
+    }
+    final walkingMinutes = availableMinutes - reserveMinutes;
     final estimated = catalog.find(
       maxKilometers: maxKilometers,
       difficulty: difficulty,
@@ -52,7 +57,7 @@ class TrailTimePlanner {
       trail: trail,
       estimatedMinutes: estimateMinutes(trail.kilometers, speedKmH: speedKmH),
       favorite: catalog.favorites.contains(trail.id),
-    )).where((entry) => entry.estimatedMinutes <= availableMinutes).toList();
+    )).where((entry) => entry.estimatedMinutes <= walkingMinutes).toList();
 
     estimated.sort((a, b) {
       final byTime = a.estimatedMinutes.compareTo(b.estimatedMinutes);
@@ -64,6 +69,7 @@ class TrailTimePlanner {
   static String report(
     TrailCatalog catalog, {
     required int availableMinutes,
+    int reserveMinutes = 0,
     double speedKmH = 4,
     double? maxKilometers,
     Difficulty? difficulty,
@@ -72,6 +78,7 @@ class TrailTimePlanner {
     final entries = plan(
       catalog,
       availableMinutes: availableMinutes,
+      reserveMinutes: reserveMinutes,
       speedKmH: speedKmH,
       maxKilometers: maxKilometers,
       difficulty: difficulty,

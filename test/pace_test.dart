@@ -30,6 +30,18 @@ void main() {
   check(suggestions.first.estimatedMinutes == 30, '2 km a 4 km/h = 30 min');
   check(suggestions.last.estimatedMinutes == 75, '5 km a 4 km/h = 75 min');
 
+  final withReserve = TrailTimePlanner.plan(source,
+      availableMinutes: 90, reserveMinutes: 20);
+  check(withReserve.single.trail.id == 'curta', 'reserva filtra caminhada');
+  check(withReserve.single.estimatedMinutes == 30, 'reserva não aumenta a estimativa');
+  final exact = TrailTimePlanner.plan(source,
+      availableMinutes: 90, reserveMinutes: 15);
+  check(exact.last.estimatedMinutes == 75, 'aceita limite exato de caminhada');
+  check(TrailTimePlanner.plan(source,
+      availableMinutes: 90, reserveMinutes: 90).isEmpty, 'reserva integral');
+  invalid(() => TrailTimePlanner.plan(source, availableMinutes: 90, reserveMinutes: -1));
+  invalid(() => TrailTimePlanner.plan(source, availableMinutes: 90, reserveMinutes: 91));
+
   final fast = TrailTimePlanner.plan(source, availableMinutes: 90, speedKmH: 6);
   check(fast.length == 3, '8 km a 6 km/h cabem em 90 min');
   check(fast.last.estimatedMinutes == 80, '8 km a 6 km/h = 80 min');
@@ -45,7 +57,7 @@ void main() {
   check(source.favorites.isEmpty, 'nao modifica catalogo de origem');
 
   final decoded = jsonDecode(TrailTimePlanner.report(
-    marked, availableMinutes: 90, maxKilometers: 3,
+    marked, availableMinutes: 90, reserveMinutes: 60, maxKilometers: 3,
   ));
   check(decoded is List && decoded.length == 1, 'JSON filtra distancia');
   check(decoded[0]['tempo_estimado_min'] == 30, 'JSON inclui tempo');

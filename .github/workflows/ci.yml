@@ -27,3 +27,38 @@ jobs:
       - run: dart run bin/main.dart --self-test
       - run: dart run bin/trilhas.dart examples/trilhas.json --max=5
       - run: dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --ritmo=4
+      - name: Validar reserva de tempo pela CLI
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          source = Path("examples/trilhas.json")
+          original = source.read_bytes()
+
+          def run(*args):
+              return subprocess.run(
+                  ["dart", "run", "bin/trilhas.dart", str(source), *args],
+                  capture_output=True, text=True, check=False,
+              )
+
+          default = run("--minutos=90")
+          assert default.returncode == 0 and len(json.loads(default.stdout)) == 3
+          reserved = run("--minutos=90", "--pausa=20")
+          assert reserved.returncode == 0, reserved.stderr
+          assert [row["id"] for row in json.loads(reserved.stdout)] == ["trilha-05", "trilha-01"]
+          assert reserved.stdout == run("--minutos=70").stdout
+          assert json.loads(run("--minutos=90", "--pausa=90").stdout) == []
+          for args in [("--pausa=20",), ("--minutos=90", "--pausa=91")]:
+              result = run(*args)
+              assert result.returncode == 2 and not result.stdout, result
+          with TemporaryDirectory() as directory:
+              destination = Path(directory) / "novo.json"
+              failed = run("--minutos=90", "--pausa=-1", "--favoritar=trilha-02",
+                           f"--salvar={destination}")
+              assert failed.returncode == 2 and not destination.exists(), failed
+          assert source.read_bytes() == original
+          print("Reserva da CLI, argumentos e arquivo original verificados")
+          PY
