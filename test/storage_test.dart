@@ -133,6 +133,25 @@ void main() {
     check(missingOutput.exitCode == 2,
         'alteracao sem destino explicito e rejeitada');
 
+    final searched = Process.runSync(
+      Platform.resolvedExecutable,
+      ['run', 'bin/trilhas.dart', source.path, '--busca=MÉDIO', '--max=5'],
+    );
+    check(searched.exitCode == 0, 'CLI aplica a busca: ${searched.stderr}');
+    check(jsonDecode(searched.stdout as String).single['id'] == 'media',
+        'CLI busca nome com acento ignorado');
+
+    final planned = Process.runSync(
+      Platform.resolvedExecutable,
+      ['run', 'bin/trilhas.dart', source.path, '--busca=CURTO',
+       '--minutos=60', '--favoritas'],
+    );
+    check(planned.exitCode == 0, 'CLI planeja com busca: ${planned.stderr}');
+    final row = jsonDecode(planned.stdout as String).single;
+    check(row['id'] == 'curta' && row['tempo_estimado_min'] == 38,
+        'CLI combina busca, favorita e tempo');
+    check(source.readAsStringSync() == original, 'busca não modifica o catálogo');
+
     print('PASS: persistencia, filtros, validacao, CLI e protecao do arquivo original');
   } finally {
     directory.deleteSync(recursive: true);

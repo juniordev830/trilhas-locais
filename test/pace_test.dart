@@ -56,6 +56,18 @@ void main() {
   check(filtered.single.favorite, 'preserva atributo de favorito');
   check(source.favorites.isEmpty, 'nao modifica catalogo de origem');
 
+  final match = TrailTimePlanner.plan(marked, availableMinutes: 90,
+      favoritesOnly: true, search: '  MÉDIA  ');
+  check(match.single.trail.id == 'media', 'busca ignora caixa e acento');
+  check(TrailTimePlanner.plan(marked, availableMinutes: 90,
+      favoritesOnly: true, search: 'curta').isEmpty, 'combina com favoritas');
+  check(source.find(search: 'ME\u0301DIA').single.id == 'media',
+      'busca ignora acento em forma decomposta');
+  check(source.find(search: 'LONGA', maxKilometers: 5).isEmpty,
+      'busca não ignora limite de distância');
+  invalid(() => source.find(search: '  '));
+  invalid(() => source.find(search: List.filled(121, 'a').join()));
+
   final decoded = jsonDecode(TrailTimePlanner.report(
     marked, availableMinutes: 90, reserveMinutes: 60, maxKilometers: 3,
   ));

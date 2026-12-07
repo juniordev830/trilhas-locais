@@ -10,6 +10,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 - Validar nomes, IDs e distâncias positivas e finitas.
 - Filtrar até a distância máxima informada e por dificuldade (`facil`, `moderada`, `dificil`).
 - Gerenciar favoritos com estado imutável e exportar um catálogo JSON atualizado para **novo arquivo**, sem sobrescrever o original.
+- Buscar trecho do nome ou ID, sem distinguir maiúsculas e acentos.
 - Ordenar resultados por distância e nome.
 - Testar que filtro de até 5 km exclui percurso de 7,2 km.
 
@@ -25,7 +26,10 @@ dart run test/pace_test.dart
 dart run test/storage_test.dart
 dart run bin/trilhas.dart examples/trilhas.json --max=5
 dart run bin/trilhas.dart examples/trilhas.json --max=5 --dificuldade=facil --favoritas
+dart run bin/trilhas.dart examples/trilhas.json --busca=mirante
 ```
+
+O filtro `--busca=termo` aceita de 1 a 120 caracteres após normalização e funciona com os demais filtros, inclusive o planejador. Sem esse parâmetro, os resultados não mudam.
 
 O arquivo `examples/trilhas.json` contém **percursos fictícios** sem latitude, longitude ou instruções de navegação. Não são recomendações reais para caminhada.
 
@@ -51,9 +55,9 @@ O planejador calcula `ceil(distância_km / ritmo_km_h × 60)` minutos. Apenas pe
 O comando de consulta não altera arquivos. Para incluir ou retirar um favorito, informe **um novo caminho de saída**. Isso preserva o arquivo original e permite usar o exportado em consultas futuras.
 
 ```bash
-dart run bin/trilhas.dart examples/trilhas.json --favoritar=trilha-demo --salvar=trilhas-atualizadas.json
+dart run bin/trilhas.dart examples/trilhas.json --favoritar=trilha-02 --salvar=trilhas-atualizadas.json
 dart run bin/trilhas.dart trilhas-atualizadas.json --favoritas
-dart run bin/trilhas.dart trilhas-atualizadas.json --desfavoritar=parque-demo --salvar=trilhas-revisadas.json
+dart run bin/trilhas.dart trilhas-atualizadas.json --desfavoritar=trilha-02 --salvar=trilhas-revisadas.json
 ```
 
 O programa recusa sobrescrever arquivos existentes, inclusive o próprio catálogo de entrada. Também rejeita IDs de favoritos inexistentes, IDs repetidos no JSON, campos inválidos e arquivos de entrada acima de **1 MiB**. Não use catálogos pessoais como exemplos versionados no Git.

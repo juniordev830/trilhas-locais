@@ -1,5 +1,14 @@
 import 'dart:convert';
 
+String _searchKey(String text) => text.toLowerCase().trim()
+    .replaceAll(RegExp(r'[áàâãä]'), 'a')
+    .replaceAll(RegExp(r'[éèêë]'), 'e')
+    .replaceAll(RegExp(r'[íìîï]'), 'i')
+    .replaceAll(RegExp(r'[óòôõö]'), 'o')
+    .replaceAll(RegExp(r'[úùûü]'), 'u')
+    .replaceAll('ç', 'c')
+    .replaceAll(RegExp(r'[\u0300-\u036f]'), '');
+
 enum Difficulty { facil, moderada, dificil }
 
 class Trail {
@@ -97,12 +106,18 @@ class TrailCatalog {
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
+    String? search,
   }) {
     if (maxKilometers != null &&
         (!maxKilometers.isFinite || maxKilometers <= 0 || maxKilometers > 500)) {
       throw ArgumentError('Distancia maxima invalida');
     }
+    final term = search == null ? null : _searchKey(search);
+    if (term != null && (term.isEmpty || term.length > 120)) {
+      throw ArgumentError('Busca deve ter entre 1 e 120 caracteres');
+    }
     final filtered = trails.where((trail) =>
+      (term == null || trail.id.contains(term) || _searchKey(trail.name).contains(term)) &&
       (maxKilometers == null || trail.kilometers <= maxKilometers) &&
       (difficulty == null || trail.difficulty == difficulty) &&
       (!favoritesOnly || favorites.contains(trail.id))
@@ -118,11 +133,13 @@ class TrailCatalog {
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
+    String? search,
   }) {
     final results = find(
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,
+      search: search,
     );
     return const JsonEncoder.withIndent('  ').convert(
       results.map((trail) =>
