@@ -45,6 +45,7 @@ class TrailTimePlanner {
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
+    String? search,
   }) {
     if (availableMinutes < 1 || availableMinutes > 720) {
       throw ArgumentError('Tempo disponivel deve estar entre 1 e 720 minutos');
@@ -60,6 +61,7 @@ class TrailTimePlanner {
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,
+      search: search,
     ).map((trail) => TrailEstimate(
       trail: trail,
       estimatedMinutes: estimateMinutes(trail.kilometers, speedKmH: speedKmH),
@@ -81,6 +83,7 @@ class TrailTimePlanner {
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
+    String? search,
   }) {
     final entries = plan(
       catalog,
@@ -90,6 +93,7 @@ class TrailTimePlanner {
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,
+      search: search,
     );
     return const JsonEncoder.withIndent('  ')
       .convert(entries.map((entry) => entry.toJson()).toList());

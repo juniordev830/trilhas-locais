@@ -9,7 +9,7 @@ void main(List<String> args) {
     if (args.isEmpty) {
       throw FormatException(
         'Uso: dart run bin/trilhas.dart catalogo.json '
-        '[--max=5] [--dificuldade=facil] [--favoritas] '
+        '[--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
@@ -24,6 +24,7 @@ void main(List<String> args) {
     String? favoriteToAdd;
     String? favoriteToRemove;
     String? destination;
+    String? search;
     final seen = <String>{};
 
     for (final arg in args.skip(1)) {
@@ -38,6 +39,8 @@ void main(List<String> args) {
         final options = Difficulty.values.where((value) => value.name == name);
         if (options.isEmpty) throw FormatException('Dificuldade invalida');
         difficulty = options.single;
+      } else if (arg.startsWith('--busca=')) {
+        search = arg.substring('--busca='.length);
       } else if (arg == '--favoritas') {
         onlyFavorites = true;
       } else if (arg.startsWith('--minutos=')) {
@@ -87,6 +90,7 @@ void main(List<String> args) {
             maxKilometers: maxKm,
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
+            search: search,
           )
         : TrailTimePlanner.report(
             catalog,
@@ -96,6 +100,7 @@ void main(List<String> args) {
             maxKilometers: maxKm,
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
+            search: search,
           );
 
     if (destination != null) {
