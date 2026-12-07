@@ -27,7 +27,14 @@ class TrailTimePlanner {
     if (!speedKmH.isFinite || speedKmH < 1 || speedKmH > 12) {
       throw ArgumentError('Ritmo deve estar entre 1 e 12 km/h');
     }
-    return (kilometers / speedKmH * 60).ceil();
+    final minutes = kilometers * 60 / speedKmH;
+    final nearest = minutes.round();
+    // Allow only floating-point rounding noise at an integer boundary.
+    const relativeTolerance = 4 * 2.220446049250313e-16;
+    if (nearest > 0 && (minutes - nearest).abs() <= minutes * relativeTolerance) {
+      return nearest;
+    }
+    return minutes.ceil();
   }
 
   static List<TrailEstimate> plan(

@@ -10,3 +10,7 @@ trilhas cuja caminhada estimada caiba nos 70 restantes.
 - Sem a opção, a CLI e a biblioteca mantêm o comportamento existente.
   Argumentos inválidos falham sem escrever arquivos.
 - A estimativa é aritmética, não usa GPS e não é indicação de segurança.
+
+Um percurso cuja estimativa cai exatamente em um minuto inteiro deve caber no
+limite correspondente. Diferenças de precisão do cálculo não somam um minuto;
+frações de minuto reais continuam arredondadas para cima.

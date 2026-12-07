@@ -70,5 +70,16 @@ void main() {
   invalid(() => TrailTimePlanner.estimateMinutes(-2));
   check(TrailTimePlanner.estimateMinutes(0.1, speedKmH: 4) == 2,
     'arredonda minutos para cima');
+  check(TrailTimePlanner.estimateMinutes(1.05, speedKmH: 3) == 21,
+    'fronteira decimal de 21 minutos nao sobe para 22');
+  check(TrailTimePlanner.estimateMinutes(1.0500000001, speedKmH: 3) == 22,
+    'fracao real acima do minuto ainda arredonda para cima');
+  final boundary = TrailCatalog([
+    Trail(id: 'limite', name: 'Percurso no limite', kilometers: 1.05,
+        difficulty: Difficulty.facil),
+  ]);
+  check(TrailTimePlanner.plan(boundary, availableMinutes: 26,
+      reserveMinutes: 5, speedKmH: 3).single.trail.id == 'limite',
+    'percurso no limite cabe com a pausa reservada');
   print('PASS: time budget, speed, filters, favorites, immutable output, argument validation');
 }
