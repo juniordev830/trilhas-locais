@@ -20,14 +20,18 @@ class TrailEstimate {
 }
 
 class TrailTimePlanner {
-  static int estimateMinutes(double kilometers, {double speedKmH = 4}) {
+  static int estimateMinutes(double kilometers, {
+    double speedKmH = 4,
+    bool roundTrip = false,
+  }) {
     if (!kilometers.isFinite || kilometers <= 0 || kilometers > 500) {
       throw ArgumentError('Distancia precisa estar entre 0 e 500 km');
     }
     if (!speedKmH.isFinite || speedKmH < 1 || speedKmH > 12) {
       throw ArgumentError('Ritmo deve estar entre 1 e 12 km/h');
     }
-    final minutes = kilometers * 60 / speedKmH;
+    final walkingKilometers = roundTrip ? kilometers * 2 : kilometers;
+    final minutes = walkingKilometers * 60 / speedKmH;
     final nearest = minutes.round();
     // Allow only floating-point rounding noise at an integer boundary.
     const relativeTolerance = 4 * 2.220446049250313e-16;
@@ -41,6 +45,7 @@ class TrailTimePlanner {
     TrailCatalog catalog, {
     required int availableMinutes,
     int reserveMinutes = 0,
+    bool roundTrip = false,
     double speedKmH = 4,
     double? maxKilometers,
     Difficulty? difficulty,
@@ -64,7 +69,8 @@ class TrailTimePlanner {
       search: search,
     ).map((trail) => TrailEstimate(
       trail: trail,
-      estimatedMinutes: estimateMinutes(trail.kilometers, speedKmH: speedKmH),
+      estimatedMinutes: estimateMinutes(trail.kilometers,
+          speedKmH: speedKmH, roundTrip: roundTrip),
       favorite: catalog.favorites.contains(trail.id),
     )).where((entry) => entry.estimatedMinutes <= walkingMinutes).toList();
 
@@ -79,6 +85,7 @@ class TrailTimePlanner {
     TrailCatalog catalog, {
     required int availableMinutes,
     int reserveMinutes = 0,
+    bool roundTrip = false,
     double speedKmH = 4,
     double? maxKilometers,
     Difficulty? difficulty,
@@ -89,6 +96,7 @@ class TrailTimePlanner {
       catalog,
       availableMinutes: availableMinutes,
       reserveMinutes: reserveMinutes,
+      roundTrip: roundTrip,
       speedKmH: speedKmH,
       maxKilometers: maxKilometers,
       difficulty: difficulty,

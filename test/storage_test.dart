@@ -152,6 +152,52 @@ void main() {
         'CLI combina busca, favorita e tempo');
     check(source.readAsStringSync() == original, 'busca não modifica o catálogo');
 
+    final roundSource = File('${directory.path}/ida-ficticia.json');
+    final roundFixture = jsonEncode({
+      'trilhas': [
+        {'id': 'demonstrativa', 'nome': 'Trilha fictícia',
+          'distancia_km': 4, 'dificuldade': 'facil'},
+        {'id': 'outra', 'nome': 'Outra caminhada',
+          'distancia_km': 2, 'dificuldade': 'facil'},
+      ],
+      'favoritas': ['demonstrativa'],
+    });
+    roundSource.writeAsStringSync(roundFixture);
+
+    ProcessResult roundCli(List<String> options) => Process.runSync(
+      Platform.resolvedExecutable, ['run', 'bin/trilhas.dart', roundSource.path, ...options],
+    );
+
+    const filters = ['--ritmo=4', '--pausa=15', '--busca=FICTICIA', '--max=4', '--favoritas'];
+    final oneWay = roundCli(['--minutos=90', ...filters]);
+    check(oneWay.exitCode == 0, 'CLI aceita ida como padrão: ${oneWay.stderr}');
+    final oneWayRow = jsonDecode(oneWay.stdout as String).single;
+    check(oneWayRow['distancia_km'] == 4 && oneWayRow['tempo_estimado_min'] == 60,
+        'ida de 4 km mantém JSON e estima 60 minutos');
+
+    final tooShort = roundCli(['--minutos=90', '--ida-e-volta', ...filters]);
+    check(tooShort.exitCode == 0, 'CLI aceita ida e volta: ${tooShort.stderr}');
+    check(jsonDecode(tooShort.stdout as String).isEmpty, 'ida e volta não cabe em 90 com pausa');
+
+    final atLimit = roundCli(['--minutos=135', '--ida-e-volta', ...filters]);
+    check(atLimit.exitCode == 0, 'CLI aceita orçamento exato: ${atLimit.stderr}');
+    final roundRow = jsonDecode(atLimit.stdout as String).single;
+    check(roundRow['id'] == 'demonstrativa' && roundRow['distancia_km'] == 4
+        && roundRow['tempo_estimado_min'] == 120,
+        'combina busca, favorita, pausa, distância cadastrada e ida e volta');
+    check(roundRow.keys.toSet().containsAll(oneWayRow.keys)
+        && roundRow.length == oneWayRow.length, 'nenhum campo novo no JSON');
+
+    final badExport = File('${directory.path}/nao-criar.json');
+    final noMinutes = roundCli([
+      '--ida-e-volta', '--favoritar=outra', '--salvar=${badExport.path}',
+    ]);
+    check(noMinutes.exitCode == 2 && (noMinutes.stdout as String).isEmpty
+        && (noMinutes.stderr as String).contains('--ida-e-volta exige --minutos'),
+        'ida e volta sem minutos é recusada explicitamente');
+    check(!badExport.existsSync() && roundSource.readAsStringSync() == roundFixture,
+        'comando inválido não cria saída e nenhum teste modifica o catálogo');
+
     print('PASS: persistencia, filtros, validacao, CLI e protecao do arquivo original');
   } finally {
     directory.deleteSync(recursive: true);
