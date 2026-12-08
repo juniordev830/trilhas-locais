@@ -25,7 +25,8 @@ class TrailCatalogStorage {
           throw FormatException('Catalogo excede o limite de 1 MiB');
         }
       }
-      decoded = jsonDecode(utf8.decode(bytes.takeBytes(), allowMalformed: false));
+      decoded =
+          jsonDecode(utf8.decode(bytes.takeBytes(), allowMalformed: false));
     } finally {
       input.closeSync();
     }
@@ -51,10 +52,9 @@ class TrailCatalogStorage {
     );
   }
 
-  /// Formato persistido e legível de volta pelo parser do catálogo.
-  static String encode(TrailCatalog catalog) {
+  static Map<String, Object> _document(TrailCatalog catalog) {
     final favorites = catalog.favorites.toList()..sort();
-    final document = <String, Object>{
+    return <String, Object>{
       'trilhas': catalog.trails
           .map((trail) => <String, Object>{
                 'id': trail.id,
@@ -66,12 +66,20 @@ class TrailCatalogStorage {
           .toList(),
       'favoritas': favorites,
     };
-    return const JsonEncoder.withIndent('  ').convert(document) + '\n';
   }
+
+  /// Formato persistido e legível de volta pelo parser do catálogo.
+  static String encode(TrailCatalog catalog) =>
+      const JsonEncoder.withIndent('  ').convert(_document(catalog)) + '\n';
 
   /// Grava em arquivo NOVO. Jamais sobrescreve o catálogo de origem.
   static void saveNew(File destination, TrailCatalog catalog) {
-    final bytes = utf8.encode(encode(catalog));
+    final document = _document(catalog);
+    var bytes = utf8
+        .encode(const JsonEncoder.withIndent('  ').convert(document) + '\n');
+    if (bytes.length > maxInputBytes) {
+      bytes = utf8.encode(jsonEncode(document) + '\n');
+    }
     if (bytes.length > maxInputBytes) {
       throw FormatException('Catalogo excede o limite de 1 MiB');
     }
