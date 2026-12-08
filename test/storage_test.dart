@@ -126,6 +126,72 @@ void main() {
     );
     check(duplicate.exitCode == 2, 'CLI bloqueia sobrescrita');
 
+    check(cliSaved.readAsStringSync().startsWith('{\n  "trilhas":'),
+        'catalogo pequeno conserva JSON indentado');
+
+    String nearLimitCatalog(int bytes) {
+      final trails = List.generate(900, (i) => {
+        'id': 'ficticia-$i',
+        'nome': 'Catálogo fictício $i',
+        'distancia_km': 2.5,
+        'dificuldade': 'facil',
+        'observacoes': List.filled(500, 'é').join(),
+      });
+      final document = {'trilhas': trails, 'favoritas': <String>[]};
+      final missing = bytes - utf8.encode(jsonEncode(document) + '\n').length;
+      check(missing >= 0, 'fixture abaixo do limite antes do ajuste');
+      for (var i = 0; i < trails.length; i++) {
+        final count = missing ~/ trails.length + (i < missing % trails.length ? 1 : 0);
+        trails[i]['observacoes'] =
+            '${trails[i]['observacoes']}${List.filled(count, 'x').join()}';
+      }
+      final result = jsonEncode(document) + '\n';
+      check(utf8.encode(result).length == bytes, 'fixture com tamanho exato em bytes');
+      return result;
+    }
+
+    final edgeSource = File('${directory.path}/limite.json');
+    final edgeOutput = File('${directory.path}/compacto.json');
+    const limit = TrailCatalogStorage.maxInputBytes;
+    const target = 'ficticia-0';
+    final favoriteBytes = utf8.encode(jsonEncode(target)).length;
+    final edgeFixture = nearLimitCatalog(limit - favoriteBytes);
+    edgeSource.writeAsStringSync(edgeFixture);
+    ProcessResult edgeCli(File input, List<String> options) => Process.runSync(
+      Platform.resolvedExecutable,
+      ['run', 'bin/trilhas.dart', input.path, ...options],
+    );
+    final packed = edgeCli(edgeSource, [
+      '--favoritar=$target', '--salvar=${edgeOutput.path}', '--favoritas',
+    ]);
+    check(packed.exitCode == 0, 'CLI recorre ao JSON compacto: ${packed.stderr}');
+    check(edgeOutput.lengthSync() == limit, 'saída compacta cabe no limite em bytes');
+    final packedText = edgeOutput.readAsStringSync();
+    check(!packedText.startsWith('{\n'), 'JSON compacto sem indentação');
+    final reopened = edgeCli(edgeOutput, ['--favoritas']);
+    check(reopened.exitCode == 0 && reopened.stdout == packed.stdout,
+        'CLI reabre a saída compacta com o mesmo favorito e os dados Unicode');
+    check(jsonDecode(reopened.stdout as String).single['id'] == target,
+        'favorito correto foi gravado');
+    check(edgeSource.readAsStringSync() == edgeFixture,
+        'exportação compacta preserva a entrada');
+    final collision = edgeCli(edgeSource, [
+      '--favoritar=$target', '--salvar=${edgeOutput.path}', '--favoritas',
+    ]);
+    check(collision.exitCode == 2 && edgeOutput.readAsStringSync() == packedText,
+        'saída compacta não sobrescreve destino existente');
+
+    final overFixture = nearLimitCatalog(limit - favoriteBytes + 1);
+    edgeSource.writeAsStringSync(overFixture);
+    final rejectedPath = File('${directory.path}/compacto-grande.json');
+    final rejected = edgeCli(edgeSource, [
+      '--favoritar=$target', '--salvar=${rejectedPath.path}', '--favoritas',
+    ]);
+    check(rejected.exitCode == 2 && rejected.stdout == '' &&
+        (rejected.stderr as String).contains('1 MiB') && !rejectedPath.existsSync(),
+        'nem a saída compacta cabe: erro sem criar destino');
+    check(edgeSource.readAsStringSync() == overFixture, 'erro preserva a entrada');
+
     final missingOutput = Process.runSync(
       Platform.resolvedExecutable,
       ['run', 'bin/trilhas.dart', source.path, '--favoritar=media'],

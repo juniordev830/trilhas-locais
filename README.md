@@ -60,7 +60,7 @@ dart run bin/trilhas.dart trilhas-atualizadas.json --favoritas
 dart run bin/trilhas.dart trilhas-atualizadas.json --desfavoritar=trilha-02 --salvar=trilhas-revisadas.json
 ```
 
-O programa recusa sobrescrever arquivos existentes, inclusive o próprio catálogo de entrada. Também rejeita IDs de favoritos inexistentes, IDs repetidos no JSON, campos inválidos e arquivos de entrada acima de **1 MiB**. Não use catálogos pessoais como exemplos versionados no Git.
+O programa recusa sobrescrever arquivos existentes, inclusive o próprio catálogo de entrada. A exportação normalmente usa JSON indentado. Se apenas a versão compacta couber em 1 MiB, ela é salva sem indentação; se nenhuma couber, o programa não cria o arquivo. Também rejeita IDs de favoritos inexistentes, IDs repetidos no JSON, campos inválidos e arquivos de entrada acima de **1 MiB**. Não use catálogos pessoais como exemplos versionados no Git.
 
 A implementação persistente está isolada em `lib/persistent_trails.dart`, `lib/storage.dart` e `lib/pace.dart`; o núcleo legado de `lib/trails.dart` permanece compatível. Os testes do projeto podem ser executados com:
 
