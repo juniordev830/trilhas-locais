@@ -88,3 +88,11 @@ dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --pausa=20
 O filtro considera 70 minutos para caminhada. `tempo_estimado_min` não
 inclui a pausa e o catálogo não é alterado. Veja a
 [especificação da reserva](docs/SPEC-TEMPO-DE-PAUSA.md).
+
+### Contar ida e volta
+
+Se o catálogo informa só a distância da ida e o retorno tem a mesma distância,
+use `--minutos=135 --pausa=15 --ritmo=4 --ida-e-volta`. A opção dobra a distância
+apenas no cálculo de tempo, sem mudar `distancia_km`, `--max` ou o catálogo. Não use
+em trilhas cuja distância registrada já inclui o retorno. Veja a
+[especificação de ida e volta](docs/SPEC-IDA-E-VOLTA.md).

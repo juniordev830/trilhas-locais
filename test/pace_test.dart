@@ -93,5 +93,10 @@ void main() {
   check(TrailTimePlanner.plan(boundary, availableMinutes: 26,
       reserveMinutes: 5, speedKmH: 3).single.trail.id == 'limite',
     'percurso no limite cabe com a pausa reservada');
+  check(TrailTimePlanner.estimateMinutes(0.1, roundTrip: true) == 3,
+      'dobra a distancia antes de arredondar');
+  check(TrailTimePlanner.estimateMinutes(500, speedKmH: 12, roundTrip: true)
+      == 5000, 'valida 500 km cadastrados, nao a distancia dobrada');
+  invalid(() => TrailTimePlanner.estimateMinutes(500.01, roundTrip: true));
   print('PASS: time budget, speed, filters, favorites, immutable output, argument validation');
 }
