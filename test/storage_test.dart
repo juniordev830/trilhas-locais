@@ -181,7 +181,24 @@ void main() {
     check(collision.exitCode == 2 && edgeOutput.readAsStringSync() == packedText,
         'saída compacta não sobrescreve destino existente');
 
-    final overFixture = nearLimitCatalog(limit - favoriteBytes + 1);
+    final exactFixture = nearLimitCatalog(limit - favoriteBytes + 1);
+    edgeSource.writeAsStringSync(exactFixture);
+    final exactOutput = File('${directory.path}/compacto-limite-exato.json');
+    final exactResult = edgeCli(edgeSource, [
+      '--favoritar=$target', '--salvar=${exactOutput.path}', '--favoritas',
+    ]);
+    check(exactResult.exitCode == 0,
+        'CLI aceita documento de 1 MiB sem quebra final: ${exactResult.stderr}');
+    check(exactOutput.lengthSync() == limit &&
+        exactOutput.readAsBytesSync().last == 0x7d,
+        'quebra final opcional não impede exportação no limite');
+    final exactReopened = edgeCli(exactOutput, ['--favoritas']);
+    check(exactReopened.exitCode == 0 && exactReopened.stdout == exactResult.stdout,
+        'CLI reabre catálogo no limite exato');
+    check(edgeSource.readAsStringSync() == exactFixture,
+        'exportação no limite preserva a entrada');
+
+    final overFixture = nearLimitCatalog(limit - favoriteBytes + 2);
     edgeSource.writeAsStringSync(overFixture);
     final rejectedPath = File('${directory.path}/compacto-grande.json');
     final rejected = edgeCli(edgeSource, [
