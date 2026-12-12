@@ -78,7 +78,12 @@ class TrailCatalogStorage {
     var bytes = utf8
         .encode(const JsonEncoder.withIndent('  ').convert(document) + '\n');
     if (bytes.length > maxInputBytes) {
-      bytes = utf8.encode(jsonEncode(document) + '\n');
+      bytes = utf8.encode(jsonEncode(document));
+      if (bytes.length < maxInputBytes) {
+        bytes = Uint8List(bytes.length + 1)
+          ..setRange(0, bytes.length, bytes)
+          ..[bytes.length] = 0x0a;
+      }
     }
     if (bytes.length > maxInputBytes) {
       throw FormatException('Catalogo excede o limite de 1 MiB');
