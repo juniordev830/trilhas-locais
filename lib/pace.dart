@@ -47,6 +47,7 @@ class TrailTimePlanner {
     int reserveMinutes = 0,
     bool roundTrip = false,
     double speedKmH = 4,
+    double? minKilometers,
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
@@ -63,6 +64,7 @@ class TrailTimePlanner {
     }
     final walkingMinutes = availableMinutes - reserveMinutes;
     final estimated = catalog.find(
+      minKilometers: minKilometers,
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,
@@ -87,6 +89,7 @@ class TrailTimePlanner {
     int reserveMinutes = 0,
     bool roundTrip = false,
     double speedKmH = 4,
+    double? minKilometers,
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
@@ -98,6 +101,7 @@ class TrailTimePlanner {
       reserveMinutes: reserveMinutes,
       roundTrip: roundTrip,
       speedKmH: speedKmH,
+      minKilometers: minKilometers,
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,

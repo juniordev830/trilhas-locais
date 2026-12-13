@@ -216,6 +216,32 @@ void main() {
     check(missingOutput.exitCode == 2,
         'alteracao sem destino explicito e rejeitada');
 
+    final interval = edgeCli(source, ['--min=2.5', '--max=5']);
+    check(interval.exitCode == 0, 'intervalo inclusivo da CLI: ${interval.stderr}');
+    check(jsonDecode(interval.stdout as String).map((row) => row['id']).join(',') ==
+        'curta,media', 'inclui ambos os limites e exclui percurso longo');
+    final singleDistance = edgeCli(source, [
+      '--min=5', '--max=5', '--minutos=75', '--ritmo=4', '--dificuldade=facil',
+    ]);
+    check(singleDistance.exitCode == 0 &&
+        jsonDecode(singleDistance.stdout as String).single['id'] == 'media',
+        'intervalo de um ponto combina com estimativa e dificuldade');
+    for (final options in [
+      ['--min=0'], ['--min=NaN'], ['--min=501'], ['--min=5', '--max=4'],
+    ]) {
+      final invalidInterval = edgeCli(source, options);
+      check(invalidInterval.exitCode == 2 && invalidInterval.stdout == '' &&
+          (invalidInterval.stderr as String).contains('Distancia minima'),
+          'distancia minima invalida sem relatorio: $options');
+    }
+    final unsaved = File('${directory.path}/nao-exportado.json');
+    final invalidSave = edgeCli(source, [
+      '--min=5', '--max=4', '--favoritar=media', '--salvar=${unsaved.path}',
+    ]);
+    check(invalidSave.exitCode == 2 && !unsaved.existsSync() &&
+        source.readAsStringSync() == original,
+        'intervalo invalido nao altera nem exporta o catalogo');
+
     final searched = Process.runSync(
       Platform.resolvedExecutable,
       ['run', 'bin/trilhas.dart', source.path, '--busca=MÉDIO', '--max=5'],

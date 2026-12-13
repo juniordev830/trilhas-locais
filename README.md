@@ -8,7 +8,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 
 - Cadastrar percursos no catálogo JSON (ID, nome, distância, dificuldade e observações).
 - Validar nomes, IDs e distâncias positivas e finitas.
-- Filtrar até a distância máxima informada e por dificuldade (`facil`, `moderada`, `dificil`).
+- Filtrar pela faixa de distância informada e por dificuldade (`facil`, `moderada`, `dificil`).
 - Gerenciar favoritos com estado imutável e exportar um catálogo JSON atualizado para **novo arquivo**, sem sobrescrever o original.
 - Buscar trecho do nome ou ID, sem distinguir maiúsculas e acentos.
 - Ordenar resultados por distância e nome.
@@ -28,6 +28,12 @@ dart run bin/trilhas.dart examples/trilhas.json --max=5
 dart run bin/trilhas.dart examples/trilhas.json --max=5 --dificuldade=facil --favoritas
 dart run bin/trilhas.dart examples/trilhas.json --busca=mirante
 ```
+
+Use `--min=2.5 --max=5` para consultar uma faixa de distância com limites
+inclusivos. Cada limite deve ser positivo e de até 500 km; se ambos forem
+informados, o mínimo não pode superar o máximo. A faixa usa a distância
+registrada no catálogo, mesmo com `--ida-e-volta` no planejador. Sem
+`--min`, o filtro existente por distância máxima permanece igual.
 
 O filtro `--busca=termo` aceita de 1 a 120 caracteres após normalização e funciona com os demais filtros, inclusive o planejador. Sem esse parâmetro, os resultados não mudam.
 
