@@ -9,12 +9,13 @@ void main(List<String> args) {
     if (args.isEmpty) {
       throw FormatException(
         'Uso: dart run bin/trilhas.dart catalogo.json '
-        '[--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
+        '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
     }
 
+    double? minKm;
     double? maxKm;
     Difficulty? difficulty;
     bool onlyFavorites = false;
@@ -33,7 +34,9 @@ void main(List<String> args) {
       if (!seen.add(option)) {
         throw FormatException('Opcao duplicada: $option');
       }
-      if (arg.startsWith('--max=')) {
+      if (arg.startsWith('--min=')) {
+        minKm = double.parse(arg.substring('--min='.length));
+      } else if (arg.startsWith('--max=')) {
         maxKm = double.parse(arg.substring('--max='.length));
       } else if (arg.startsWith('--dificuldade=')) {
         final name = arg.substring('--dificuldade='.length);
@@ -93,6 +96,7 @@ void main(List<String> args) {
 
     final output = availableMinutes == null
         ? catalog.report(
+            minKilometers: minKm,
             maxKilometers: maxKm,
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
@@ -104,6 +108,7 @@ void main(List<String> args) {
             reserveMinutes: reserveMinutes ?? 0,
             roundTrip: roundTrip,
             speedKmH: speedKmH ?? 4,
+            minKilometers: minKm,
             maxKilometers: maxKm,
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,

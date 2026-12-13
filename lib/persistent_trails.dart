@@ -103,6 +103,7 @@ class TrailCatalog {
   }
 
   List<Trail> find({
+    double? minKilometers,
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
@@ -112,12 +113,21 @@ class TrailCatalog {
         (!maxKilometers.isFinite || maxKilometers <= 0 || maxKilometers > 500)) {
       throw ArgumentError('Distancia maxima invalida');
     }
+    if (minKilometers != null &&
+        (!minKilometers.isFinite || minKilometers <= 0 || minKilometers > 500)) {
+      throw ArgumentError('Distancia minima invalida');
+    }
+    if (minKilometers != null && maxKilometers != null &&
+        minKilometers > maxKilometers) {
+      throw ArgumentError('Distancia minima nao pode exceder a maxima');
+    }
     final term = search == null ? null : _searchKey(search);
     if (term != null && (term.isEmpty || term.length > 120)) {
       throw ArgumentError('Busca deve ter entre 1 e 120 caracteres');
     }
     final filtered = trails.where((trail) =>
       (term == null || trail.id.contains(term) || _searchKey(trail.name).contains(term)) &&
+      (minKilometers == null || trail.kilometers >= minKilometers) &&
       (maxKilometers == null || trail.kilometers <= maxKilometers) &&
       (difficulty == null || trail.difficulty == difficulty) &&
       (!favoritesOnly || favorites.contains(trail.id))
@@ -130,12 +140,14 @@ class TrailCatalog {
   }
 
   String report({
+    double? minKilometers,
     double? maxKilometers,
     Difficulty? difficulty,
     bool favoritesOnly = false,
     String? search,
   }) {
     final results = find(
+      minKilometers: minKilometers,
       maxKilometers: maxKilometers,
       difficulty: difficulty,
       favoritesOnly: favoritesOnly,
