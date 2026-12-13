@@ -56,6 +56,12 @@ dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --ritmo=5 --dificul
 
 O planejador calcula `ceil(distância_km / ritmo_km_h × 60)` minutos. Apenas percursos que cabem no tempo informado aparecem no resultado. O ritmo deve estar entre 1 e 12 km/h e o limite entre 1 e 720 minutos. As estimativas **não consideram elevação, terreno, clima, descanso, trânsito ou segurança**. Não são rotas reais nem orientações de navegação.
 
+Para comparar quanto tempo ainda sobra em cada opção, use
+`--minutos=90 --pausa=20 --saldo-tempo`. O JSON acrescenta `saldo_min`,
+que é o tempo disponível menos a pausa e a duração estimada da caminhada.
+A opção só funciona no planejador e respeita `--ida-e-volta`. Sem ela, o
+formato do JSON não muda.
+
 ## Salvar favoritos localmente
 
 O comando de consulta não altera arquivos. Para incluir ou retirar um favorito, informe **um novo caminho de saída**. Isso preserva o arquivo original e permite usar o exportado em consultas futuras.

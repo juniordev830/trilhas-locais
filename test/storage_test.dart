@@ -297,6 +297,26 @@ void main() {
     check(roundRow.keys.toSet().containsAll(oneWayRow.keys)
         && roundRow.length == oneWayRow.length, 'nenhum campo novo no JSON');
 
+    final withBalance = roundCli([
+      '--minutos=135', '--ida-e-volta', '--saldo-tempo', ...filters,
+    ]);
+    check(withBalance.exitCode == 0, 'CLI aceita saldo: ${withBalance.stderr}');
+    final balancedRow = jsonDecode(withBalance.stdout as String).single;
+    check(balancedRow['saldo_min'] == 0 && balancedRow['tempo_estimado_min'] == 120,
+        'saldo desconta a pausa e é zero quando caminhada ocupa todo o tempo');
+    final positive = roundCli(['--minutos=90', '--saldo-tempo', ...filters]);
+    check(positive.exitCode == 0 &&
+        jsonDecode(positive.stdout as String).single['saldo_min'] == 15,
+        'saldo positivo usa o tempo disponível para caminhada');
+    check(!oneWayRow.containsKey('saldo_min'), 'modo padrão mantém esquema JSON');
+    final balanceDestination = File('${directory.path}/sem-saldo.json');
+    final noBudget = roundCli([
+      '--saldo-tempo', '--favoritar=outra', '--salvar=${balanceDestination.path}',
+    ]);
+    check(noBudget.exitCode == 2 && noBudget.stdout == '' &&
+        (noBudget.stderr as String).contains('--saldo-tempo exige --minutos') &&
+        !balanceDestination.existsSync(), 'saldo exige orçamento e não gera saída parcial');
+
     final badExport = File('${directory.path}/nao-criar.json');
     final noMinutes = roundCli([
       '--ida-e-volta', '--favoritar=outra', '--salvar=${badExport.path}',
