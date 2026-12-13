@@ -10,7 +10,7 @@ void main(List<String> args) {
       throw FormatException(
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
-        '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] '
+        '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
     }
@@ -23,6 +23,7 @@ void main(List<String> args) {
     double? speedKmH;
     int? reserveMinutes;
     bool roundTrip = false;
+    bool showTimeBalance = false;
     String? favoriteToAdd;
     String? favoriteToRemove;
     String? destination;
@@ -53,6 +54,8 @@ void main(List<String> args) {
         reserveMinutes = int.parse(arg.substring('--pausa='.length));
       } else if (arg == '--ida-e-volta') {
         roundTrip = true;
+      } else if (arg == '--saldo-tempo') {
+        showTimeBalance = true;
       } else if (arg.startsWith('--ritmo=')) {
         speedKmH = double.parse(arg.substring('--ritmo='.length));
       } else if (arg.startsWith('--favoritar=')) {
@@ -77,6 +80,9 @@ void main(List<String> args) {
     }
     if (roundTrip && availableMinutes == null) {
       throw FormatException('--ida-e-volta exige --minutos');
+    }
+    if (showTimeBalance && availableMinutes == null) {
+      throw FormatException('--saldo-tempo exige --minutos');
     }
     if (favoriteToAdd != null && favoriteToRemove != null) {
       throw FormatException('Escolha somente uma alteracao de favorito');
@@ -107,6 +113,7 @@ void main(List<String> args) {
             availableMinutes: availableMinutes,
             reserveMinutes: reserveMinutes ?? 0,
             roundTrip: roundTrip,
+            showTimeBalance: showTimeBalance,
             speedKmH: speedKmH ?? 4,
             minKilometers: minKm,
             maxKilometers: maxKm,

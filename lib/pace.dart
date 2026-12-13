@@ -88,6 +88,7 @@ class TrailTimePlanner {
     required int availableMinutes,
     int reserveMinutes = 0,
     bool roundTrip = false,
+    bool showTimeBalance = false,
     double speedKmH = 4,
     double? minKilometers,
     double? maxKilometers,
@@ -107,7 +108,12 @@ class TrailTimePlanner {
       favoritesOnly: favoritesOnly,
       search: search,
     );
-    return const JsonEncoder.withIndent('  ')
-      .convert(entries.map((entry) => entry.toJson()).toList());
+    return const JsonEncoder.withIndent('  ').convert(
+      entries.map((entry) => {
+        ...entry.toJson(),
+        if (showTimeBalance)
+          'saldo_min': availableMinutes - reserveMinutes - entry.estimatedMinutes,
+      }).toList(),
+    );
   }
 }
