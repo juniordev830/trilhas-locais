@@ -11,7 +11,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 - Filtrar pela faixa de distância informada e por dificuldade (`facil`, `moderada`, `dificil`).
 - Gerenciar favoritos com estado imutável e exportar um catálogo JSON atualizado para **novo arquivo**, sem sobrescrever o original.
 - Buscar trecho do nome ou ID, sem distinguir maiúsculas e acentos.
-- Ordenar resultados por distância e nome.
+- Ordenar resultados por distância, nome e ID (desempate antes da paginação).
 - Testar que filtro de até 5 km exclui percurso de 7,2 km.
 
 ## Executar

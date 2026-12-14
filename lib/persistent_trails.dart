@@ -134,7 +134,9 @@ class TrailCatalog {
     ).toList();
     filtered.sort((a, b) {
       final distance = a.kilometers.compareTo(b.kilometers);
-      return distance == 0 ? a.name.compareTo(b.name) : distance;
+      if (distance != 0) return distance;
+      final name = a.name.compareTo(b.name);
+      return name != 0 ? name : a.id.compareTo(b.id);
     });
     return List.unmodifiable(filtered);
   }
