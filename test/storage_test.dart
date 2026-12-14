@@ -327,6 +327,39 @@ void main() {
     check(!badExport.existsSync() && roundSource.readAsStringSync() == roundFixture,
         'comando inválido não cria saída e nenhum teste modifica o catálogo');
 
+    final catalogPage = roundCli(['--dificuldade=facil', '--offset=1', '--limit=1']);
+    check(catalogPage.exitCode == 0, 'CLI pagina resultado do catálogo: ${catalogPage.stderr}');
+    check(jsonDecode(catalogPage.stdout as String).single['id'] == 'demonstrativa',
+        'offset é aplicado após a ordenação por distância');
+    final planPage = roundCli(['--minutos=90', '--saldo-tempo', '--offset=1']);
+    check(planPage.exitCode == 0, 'CLI pagina resultado do plano: ${planPage.stderr}');
+    final plan = jsonDecode(planPage.stdout as String).single;
+    check(plan['id'] == 'demonstrativa' && plan['saldo_min'] == 30,
+        'a página conserva os campos do plano');
+    final beyond = roundCli(['--offset=2147483647', '--limit=1000']);
+    check(beyond.exitCode == 0 && jsonDecode(beyond.stdout as String).isEmpty,
+        'limite máximo de offset produz uma página vazia');
+    final filteredPage = roundCli(['--favoritas', '--limit=1']);
+    check(filteredPage.exitCode == 0 &&
+        jsonDecode(filteredPage.stdout as String).single['id'] == 'demonstrativa',
+        'limite conta só resultados aprovados nos filtros');
+    final plannedEmpty = roundCli(['--minutos=40', '--offset=1']);
+    check(plannedEmpty.exitCode == 0 && jsonDecode(plannedEmpty.stdout as String).isEmpty,
+        'offset conta só trilhas que cabem no tempo disponível');
+    final pagedDestination = File('${directory.path}/pagina-nao-criar.json');
+    for (final options in [
+      ['--offset=-1'], ['--offset=2147483648'], ['--limit=0'], ['--limit=1001'],
+      ['--limit=1.5'], ['--limit=1', '--limit=2'],
+      ['--favoritar=outra', '--salvar=${pagedDestination.path}', '--offset=0'],
+      ['--desfavoritar=demonstrativa', '--salvar=${pagedDestination.path}', '--limit=1'],
+    ]) {
+      final rejected = roundCli(options);
+      check(rejected.exitCode == 2 && rejected.stdout == '' && rejected.stderr != '',
+          'paginação inválida rejeitada sem saída parcial: $options');
+    }
+    check(!pagedDestination.existsSync() && roundSource.readAsStringSync() == roundFixture,
+        'consultas paginadas não alteram catálogo nem criam destino');
+
     print('PASS: persistencia, filtros, validacao, CLI e protecao do arquivo original');
   } finally {
     directory.deleteSync(recursive: true);
