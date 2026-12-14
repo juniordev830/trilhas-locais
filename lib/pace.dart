@@ -95,6 +95,8 @@ class TrailTimePlanner {
     Difficulty? difficulty,
     bool favoritesOnly = false,
     String? search,
+    int offset = 0,
+    int? limit,
   }) {
     final entries = plan(
       catalog,
@@ -108,8 +110,10 @@ class TrailTimePlanner {
       favoritesOnly: favoritesOnly,
       search: search,
     );
+    final remaining = entries.skip(offset);
+    final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(
-      entries.map((entry) => {
+      page.map((entry) => {
         ...entry.toJson(),
         if (showTimeBalance)
           'saldo_min': availableMinutes - reserveMinutes - entry.estimatedMinutes,

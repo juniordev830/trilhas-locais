@@ -39,6 +39,15 @@ O filtro `--busca=termo` aceita de 1 a 120 caracteres após normalização e fun
 
 O arquivo `examples/trilhas.json` contém **percursos fictícios** sem latitude, longitude ou instruções de navegação. Não são recomendações reais para caminhada.
 
+Para receber uma página dos resultados ordenados, use
+`--offset=10 --limit=5`. O deslocamento (0 a 2147483647) conta os resultados
+a pular e o limite (1 a 1000) indica o máximo a retornar. Sem deslocamento,
+a consulta começa no primeiro resultado; sem limite, devolve todos os
+resultados restantes. O catálogo e o planejador aplicam os filtros primeiro,
+mantêm o mesmo formato JSON e retornam `[]` se a página estiver vazia.
+A paginação não pode ser combinada com alterações ou gravação de favoritos.
+
+
 ## Escopo atual
 
 É um catálogo de domínio com CLI e testes, **com persistência local de favoritos por exportação de JSON**. Ainda não há Flutter, mapa ou sincronização automática. Não monitora a posição do usuário. Rotas reais, mapas offline e interface móvel acessível são evoluções futuras.

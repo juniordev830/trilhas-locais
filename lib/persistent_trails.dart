@@ -145,6 +145,8 @@ class TrailCatalog {
     Difficulty? difficulty,
     bool favoritesOnly = false,
     String? search,
+    int offset = 0,
+    int? limit,
   }) {
     final results = find(
       minKilometers: minKilometers,
@@ -153,8 +155,10 @@ class TrailCatalog {
       favoritesOnly: favoritesOnly,
       search: search,
     );
+    final remaining = results.skip(offset);
+    final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(
-      results.map((trail) =>
+      page.map((trail) =>
         trail.toJson(favorite: favorites.contains(trail.id))).toList()
     );
   }

@@ -4,6 +4,15 @@ import 'package:trilhas_locais/pace.dart';
 import 'package:trilhas_locais/storage.dart';
 import 'package:trilhas_locais/persistent_trails.dart';
 
+int parsePageNumber(String argument, String option, int min, int max) {
+  final text = argument.substring(option.length + 1);
+  final value = RegExp(r'^[0-9]+$').hasMatch(text) ? int.tryParse(text, radix: 10) : null;
+  if (value == null || value < min || value > max) {
+    throw FormatException('$option exige um inteiro de $min a $max');
+  }
+  return value;
+}
+
 void main(List<String> args) {
   try {
     if (args.isEmpty) {
@@ -11,6 +20,7 @@ void main(List<String> args) {
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] '
+        '[--offset=0] [--limit=100] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
     }
@@ -28,6 +38,8 @@ void main(List<String> args) {
     String? favoriteToRemove;
     String? destination;
     String? search;
+    int? offset;
+    int? limit;
     final seen = <String>{};
 
     for (final arg in args.skip(1)) {
@@ -46,6 +58,10 @@ void main(List<String> args) {
         difficulty = options.single;
       } else if (arg.startsWith('--busca=')) {
         search = arg.substring('--busca='.length);
+      } else if (arg.startsWith('--offset=')) {
+        offset = parsePageNumber(arg, '--offset', 0, 2147483647);
+      } else if (arg.startsWith('--limit=')) {
+        limit = parsePageNumber(arg, '--limit', 1, 1000);
       } else if (arg == '--favoritas') {
         onlyFavorites = true;
       } else if (arg.startsWith('--minutos=')) {
@@ -88,6 +104,9 @@ void main(List<String> args) {
       throw FormatException('Escolha somente uma alteracao de favorito');
     }
     final changingFavorite = favoriteToAdd != null || favoriteToRemove != null;
+    if ((offset != null || limit != null) && (changingFavorite || destination != null)) {
+      throw FormatException('Paginação não pode ser combinada com alterar ou salvar favoritos');
+    }
     if (changingFavorite != (destination != null)) {
       throw FormatException('Alterar favorito exige --salvar=novo.json, e vice-versa');
     }
@@ -107,6 +126,8 @@ void main(List<String> args) {
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
             search: search,
+            offset: offset ?? 0,
+            limit: limit,
           )
         : TrailTimePlanner.report(
             catalog,
@@ -120,6 +141,8 @@ void main(List<String> args) {
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
             search: search,
+            offset: offset ?? 0,
+            limit: limit,
           );
 
     if (destination != null) {
