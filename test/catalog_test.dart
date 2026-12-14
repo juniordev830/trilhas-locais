@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:trilhas_locais/persistent_trails.dart';
 
 void check(bool condition, String description) {
@@ -60,6 +62,16 @@ void main() {
   fails(() => TrailCatalog(sample, favorites: {...all, 'inexistente'}));
 
   check(catalog.find(maxKilometers: 500).length == 3, 'max boundary');
+
+  final tiedTrails = ['c', 'a', 'b'].map((id) => Trail(
+    id: id, name: 'Percurso fictício', kilometers: 4, difficulty: Difficulty.facil,
+  )).toList();
+  for (final input in [tiedTrails, tiedTrails.reversed.toList()]) {
+    final tied = TrailCatalog(input);
+    final pages = List.generate(3, (offset) =>
+      (jsonDecode(tied.report(offset: offset, limit: 1)) as List).single['id']);
+    check(pages.join(',') == 'a,b,c', 'empates de distância e nome usam ID antes da paginação');
+  }
 
   print('PASS: distance, difficulty, favorites, ordering, validation and JSON report');
 }
