@@ -147,6 +147,7 @@ class TrailCatalog {
     Difficulty? difficulty,
     bool favoritesOnly = false,
     String? search,
+    bool countOnly = false,
     int offset = 0,
     int? limit,
   }) {
@@ -157,6 +158,7 @@ class TrailCatalog {
       favoritesOnly: favoritesOnly,
       search: search,
     );
+    if (countOnly) return jsonEncode({'total': results.length});
     final remaining = results.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(

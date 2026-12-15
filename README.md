@@ -47,6 +47,17 @@ resultados restantes. O catálogo e o planejador aplicam os filtros primeiro,
 mantêm o mesmo formato JSON e retornam `[]` se a página estiver vazia.
 A paginação não pode ser combinada com alterações ou gravação de favoritos.
 
+Para consultar ou compartilhar apenas a quantidade de trilhas, use
+`--contagem`. A saída é um objeto JSON, por exemplo `{"total":2}`, sem nomes,
+IDs ou observações. São contadas todas as trilhas que passam pelos filtros
+(inclusive o orçamento de tempo do planejador). A opção é somente leitura
+e não pode ser combinada com paginação, saldo de tempo ou alterações de
+favoritos.
+
+```bash
+dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --favoritas --contagem
+```
+
 
 ## Escopo atual
 

@@ -95,6 +95,7 @@ class TrailTimePlanner {
     Difficulty? difficulty,
     bool favoritesOnly = false,
     String? search,
+    bool countOnly = false,
     int offset = 0,
     int? limit,
   }) {
@@ -110,6 +111,7 @@ class TrailTimePlanner {
       favoritesOnly: favoritesOnly,
       search: search,
     );
+    if (countOnly) return jsonEncode({'total': entries.length});
     final remaining = entries.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(

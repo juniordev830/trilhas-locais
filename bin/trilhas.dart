@@ -20,7 +20,7 @@ void main(List<String> args) {
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] '
-        '[--offset=0] [--limit=100] '
+        '[--offset=0] [--limit=100] [--contagem] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
     }
@@ -38,6 +38,7 @@ void main(List<String> args) {
     String? favoriteToRemove;
     String? destination;
     String? search;
+    bool countOnly = false;
     int? offset;
     int? limit;
     final seen = <String>{};
@@ -62,6 +63,8 @@ void main(List<String> args) {
         offset = parsePageNumber(arg, '--offset', 0, 2147483647);
       } else if (arg.startsWith('--limit=')) {
         limit = parsePageNumber(arg, '--limit', 1, 1000);
+      } else if (arg == '--contagem') {
+        countOnly = true;
       } else if (arg == '--favoritas') {
         onlyFavorites = true;
       } else if (arg.startsWith('--minutos=')) {
@@ -104,6 +107,10 @@ void main(List<String> args) {
       throw FormatException('Escolha somente uma alteracao de favorito');
     }
     final changingFavorite = favoriteToAdd != null || favoriteToRemove != null;
+    if (countOnly && (offset != null || limit != null || showTimeBalance ||
+        changingFavorite || destination != null)) {
+      throw FormatException('--contagem não aceita paginação, saldo de tempo ou alterações de favoritos');
+    }
     if ((offset != null || limit != null) && (changingFavorite || destination != null)) {
       throw FormatException('Paginação não pode ser combinada com alterar ou salvar favoritos');
     }
@@ -126,6 +133,7 @@ void main(List<String> args) {
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
             search: search,
+            countOnly: countOnly,
             offset: offset ?? 0,
             limit: limit,
           )
@@ -141,6 +149,7 @@ void main(List<String> args) {
             difficulty: difficulty,
             favoritesOnly: onlyFavorites,
             search: search,
+            countOnly: countOnly,
             offset: offset ?? 0,
             limit: limit,
           );
