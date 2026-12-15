@@ -360,6 +360,27 @@ void main() {
     check(!pagedDestination.existsSync() && roundSource.readAsStringSync() == roundFixture,
         'consultas paginadas não alteram catálogo nem criam destino');
 
+    final summary = roundCli(['--contagem', '--favoritas', '--busca=ficticia']);
+    check(summary.exitCode == 0 && summary.stdout == '{"total":1}\n',
+        'contagem usa filtros e não divulga trilhas: ${summary.stderr}');
+    final countAtLimit = roundCli(['--contagem', '--minutos=135', '--ida-e-volta', ...filters]);
+    check(countAtLimit.exitCode == 0 && countAtLimit.stdout == '{"total":1}\n',
+        'contagem do planejador respeita pausa e ida e volta no limite');
+    final emptyCount = roundCli(['--contagem', '--minutos=134', '--ida-e-volta', ...filters]);
+    check(emptyCount.exitCode == 0 && emptyCount.stdout == '{"total":0}\n',
+        'contagem zero quando a opção filtrada não cabe no tempo');
+    for (final options in [
+      ['--limit=1'], ['--offset=0'], ['--minutos=90', '--saldo-tempo'],
+      ['--favoritar=outra', '--salvar=${pagedDestination.path}'],
+    ]) {
+      final rejected = roundCli(['--contagem', ...options]);
+      check(rejected.exitCode == 2 && rejected.stdout == '' &&
+          (rejected.stderr as String).contains('--contagem'),
+          'contagem rejeita opção incompatível: $options');
+    }
+    check(!pagedDestination.existsSync() && roundSource.readAsStringSync() == roundFixture,
+        'contagem não escreve no catálogo nem em um destino');
+
     print('PASS: persistencia, filtros, validacao, CLI e protecao do arquivo original');
   } finally {
     directory.deleteSync(recursive: true);
