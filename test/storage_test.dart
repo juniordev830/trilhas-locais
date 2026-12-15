@@ -381,6 +381,29 @@ void main() {
     check(!pagedDestination.existsSync() && roundSource.readAsStringSync() == roundFixture,
         'contagem não escreve no catálogo nem em um destino');
 
+    for (final options in [
+      ['--limit=1'], ['--minutos=135', '--saldo-tempo', '--favoritas'],
+    ]) {
+      final normal = roundCli(options);
+      final shared = roundCli([...options, '--sem-observacoes']);
+      check(normal.exitCode == 0 && shared.exitCode == 0, 'consulta sem observações');
+      final rows = jsonDecode(normal.stdout as String) as List;
+      check(rows.isNotEmpty && rows.every((row) => row.containsKey('observacoes')),
+          'saída padrão mantém observações');
+      for (final row in rows) {
+        row.remove('observacoes');
+      }
+      check(jsonEncode(rows) == jsonEncode(jsonDecode(shared.stdout as String)),
+          'somente observações foram omitidas');
+    }
+    final privateDestination = File('${directory.path}/nao-salvar-sem-notas.json');
+    final refused = roundCli([
+      '--sem-observacoes', '--favoritar=outra', '--salvar=${privateDestination.path}',
+    ]);
+    check(refused.exitCode == 2 && refused.stdout == '' && !privateDestination.existsSync(),
+        'modo para compartilhar não altera favoritos nem grava outro catálogo');
+    check(roundSource.readAsStringSync() == roundFixture, 'origem preservada');
+
     print('PASS: persistencia, filtros, validacao, CLI e protecao do arquivo original');
   } finally {
     directory.deleteSync(recursive: true);

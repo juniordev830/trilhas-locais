@@ -128,3 +128,10 @@ use `--minutos=135 --pausa=15 --ritmo=4 --ida-e-volta`. A opção dobra a distâ
 apenas no cálculo de tempo, sem mudar `distancia_km`, `--max` ou o catálogo. Não use
 em trilhas cuja distância registrada já inclui o retorno. Veja a
 [especificação de ida e volta](docs/SPEC-IDA-E-VOLTA.md).
+
+### Compartilhar sem observações
+
+Use `dart run bin/trilhas.dart examples/trilhas.json --sem-observacoes` para
+omitir o campo `observacoes` do JSON. O catálogo e o planejador mantêm os
+demais campos, filtros e paginação. A opção não modifica arquivos e não se
+combina com `--contagem` ou com a alteração de favoritos.

@@ -59,12 +59,12 @@ class Trail {
     );
   }
 
-  Map<String, Object> toJson({bool favorite = false}) => {
+  Map<String, Object> toJson({bool favorite = false, bool includeNotes = true}) => {
     'id': id,
     'nome': name,
     'distancia_km': kilometers,
     'dificuldade': difficulty.name,
-    'observacoes': notes,
+    if (includeNotes) 'observacoes': notes,
     'favorita': favorite,
   };
 }
@@ -148,6 +148,7 @@ class TrailCatalog {
     bool favoritesOnly = false,
     String? search,
     bool countOnly = false,
+    bool includeNotes = true,
     int offset = 0,
     int? limit,
   }) {
@@ -163,7 +164,7 @@ class TrailCatalog {
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(
       page.map((trail) =>
-        trail.toJson(favorite: favorites.contains(trail.id))).toList()
+        trail.toJson(favorite: favorites.contains(trail.id), includeNotes: includeNotes)).toList()
     );
   }
 }
