@@ -13,8 +13,8 @@ class TrailEstimate {
     required this.favorite,
   });
 
-  Map<String, Object> toJson() => {
-    ...trail.toJson(favorite: favorite),
+  Map<String, Object> toJson({bool includeNotes = true}) => {
+    ...trail.toJson(favorite: favorite, includeNotes: includeNotes),
     'tempo_estimado_min': estimatedMinutes,
   };
 }
@@ -96,6 +96,7 @@ class TrailTimePlanner {
     bool favoritesOnly = false,
     String? search,
     bool countOnly = false,
+    bool includeNotes = true,
     int offset = 0,
     int? limit,
   }) {
@@ -116,7 +117,7 @@ class TrailTimePlanner {
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(
       page.map((entry) => {
-        ...entry.toJson(),
+        ...entry.toJson(includeNotes: includeNotes),
         if (showTimeBalance)
           'saldo_min': availableMinutes - reserveMinutes - entry.estimatedMinutes,
       }).toList(),
