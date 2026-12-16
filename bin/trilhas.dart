@@ -15,15 +15,17 @@ int parsePageNumber(String argument, String option, int min, int max) {
 
 void main(List<String> args) {
   try {
-    if (args.isEmpty) {
-      throw FormatException(
+    const usage =
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
         '[--offset=0] [--limit=100] [--contagem] [--sem-observacoes] '
-        '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
-      );
+        '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]';
+    if (args.length == 1 && (args.single == '--help' || args.single == '-h')) {
+      stdout.writeln(usage);
+      return;
     }
+    if (args.isEmpty) throw FormatException(usage);
 
     double? minKm;
     double? maxKm;

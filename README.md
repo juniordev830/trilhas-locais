@@ -29,6 +29,9 @@ dart run bin/trilhas.dart examples/trilhas.json --max=5 --dificuldade=facil --fa
 dart run bin/trilhas.dart examples/trilhas.json --busca=mirante
 ```
 
+Consulte todas as opções com `dart run bin/trilhas.dart --help` (ou
+`-h`), sem indicar um arquivo de catálogo.
+
 Use `--min=2.5 --max=5` para consultar uma faixa de distância com limites
 inclusivos. Cada limite deve ser positivo e de até 500 km; se ambos forem
 informados, o mínimo não pode superar o máximo. A faixa usa a distância
