@@ -22,6 +22,25 @@ void rejects(void Function() operation) {
 }
 
 void main() {
+  for (final option in ['--help', '-h']) {
+    final help = Process.runSync(
+      Platform.resolvedExecutable,
+      ['run', 'bin/trilhas.dart', option],
+    );
+    if (help.exitCode != 0 || help.stderr.toString().isNotEmpty ||
+        !help.stdout.toString().contains('--mais-longas-primeiro')) {
+      throw StateError('A ajuda deve listar as opções sem abrir um catálogo');
+    }
+  }
+  final noArgs = Process.runSync(
+    Platform.resolvedExecutable,
+    ['run', 'bin/trilhas.dart'],
+  );
+  if (noArgs.exitCode != 2 || noArgs.stdout.toString().isNotEmpty ||
+      !noArgs.stderr.toString().contains('Uso:')) {
+    throw StateError('Sem argumentos a CLI deve sinalizar erro de uso');
+  }
+
   final directory = Directory.systemTemp.createTempSync('trilhas-test-');
   try {
     final source = File('${directory.path}/entrada.json');
