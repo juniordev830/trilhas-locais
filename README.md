@@ -90,6 +90,14 @@ com maior tempo estimado que cabem no orçamento. A ordenação ocorre depois
 dos filtros e antes da paginação, com empate por ID. Sem essa opção,
 o planejador mantém a ordem do menor para o maior tempo.
 
+Para explorar trilhas ainda não favoritadas, use `--nao-favoritas`.
+O filtro vale no catálogo e no planejador, antes de contar ou paginar.
+Não pode ser combinado com `--favoritas` nem com alterações de favoritos.
+
+```bash
+dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --nao-favoritas --contagem
+```
+
 ## Salvar favoritos localmente
 
 O comando de consulta não altera arquivos. Para incluir ou retirar um favorito, informe **um novo caminho de saída**. Isso preserva o arquivo original e permite usar o exportado em consultas futuras.

@@ -296,6 +296,19 @@ void main() {
       Platform.resolvedExecutable, ['run', 'bin/trilhas.dart', roundSource.path, ...options],
     );
 
+    final discovery = roundCli(['--nao-favoritas', '--limit=1']);
+    check(discovery.exitCode == 0 &&
+        jsonDecode(discovery.stdout as String).single['id'] == 'outra',
+        'exclui favoritas antes de paginar');
+    final discoveryPlan = roundCli(['--nao-favoritas', '--minutos=90']);
+    check(discoveryPlan.exitCode == 0 &&
+        jsonDecode(discoveryPlan.stdout as String).single['id'] == 'outra',
+        'planeja apenas trilhas não favoritas');
+    final incompatible = roundCli(['--nao-favoritas', '--favoritas']);
+    check(incompatible.exitCode == 2 && incompatible.stdout == '' &&
+        roundSource.readAsStringSync() == roundFixture,
+        'filtros incompatíveis não alteram o catálogo');
+
     const filters = ['--ritmo=4', '--pausa=15', '--busca=FICTICIA', '--max=4', '--favoritas'];
     final oneWay = roundCli(['--minutos=90', ...filters]);
     check(oneWay.exitCode == 0, 'CLI aceita ida como padrão: ${oneWay.stderr}');

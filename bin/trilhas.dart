@@ -17,7 +17,7 @@ void main(List<String> args) {
   try {
     const usage =
         'Uso: dart run bin/trilhas.dart catalogo.json '
-        '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
+        '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas|--nao-favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
         '[--offset=0] [--limit=100] [--contagem] [--sem-observacoes] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]';
@@ -31,6 +31,7 @@ void main(List<String> args) {
     double? maxKm;
     Difficulty? difficulty;
     bool onlyFavorites = false;
+    bool onlyNonFavorites = false;
     int? availableMinutes;
     double? speedKmH;
     int? reserveMinutes;
@@ -73,6 +74,8 @@ void main(List<String> args) {
         includeNotes = false;
       } else if (arg == '--favoritas') {
         onlyFavorites = true;
+      } else if (arg == '--nao-favoritas') {
+        onlyNonFavorites = true;
       } else if (arg.startsWith('--minutos=')) {
         availableMinutes = int.parse(arg.substring('--minutos='.length));
       } else if (arg.startsWith('--pausa=')) {
@@ -118,6 +121,9 @@ void main(List<String> args) {
       throw FormatException('Escolha somente uma alteracao de favorito');
     }
     final changingFavorite = favoriteToAdd != null || favoriteToRemove != null;
+    if (onlyNonFavorites && (onlyFavorites || changingFavorite || destination != null)) {
+      throw FormatException('--nao-favoritas vale apenas para consultas sem --favoritas');
+    }
     if (!includeNotes && (countOnly || changingFavorite || destination != null)) {
       throw FormatException('--sem-observacoes só vale para consultas detalhadas');
     }
@@ -138,6 +144,11 @@ void main(List<String> args) {
       catalog = catalog.withFavorite(favoriteToAdd, true);
     } else if (favoriteToRemove != null) {
       catalog = catalog.withFavorite(favoriteToRemove, false);
+    }
+
+    if (onlyNonFavorites) {
+      catalog = TrailCatalog(catalog.trails
+          .where((trail) => !catalog.favorites.contains(trail.id)).toList());
     }
 
     final output = availableMinutes == null
