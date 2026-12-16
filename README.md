@@ -14,6 +14,26 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 - Ordenar resultados por distância, nome e ID (desempate antes da paginação).
 - Testar que filtro de até 5 km exclui percurso de 7,2 km.
 
+## Arquitetura e fluxo dos dados
+
+```mermaid
+flowchart TD
+    arq["Catálogo JSON local"] --> cli["CLI: argumentos e validação"]
+    cli --> carga["Armazenamento: lê e valida o catálogo"]
+    carga --> catalogo["Consulta: filtros e ordenação"]
+    carga --> tempo["Planejador: filtra e estima tempo"]
+    catalogo --> saida["JSON no terminal"]
+    tempo --> saida
+    carga --> favoritos["Favoritos: nova versão em memória"]
+    favoritos --> novo["Grava novo catálogo JSON"]
+```
+
+A [CLI](bin/trilhas.dart) carrega os dados com [storage.dart](lib/storage.dart).
+A [consulta](lib/persistent_trails.dart) e o [planejador](lib/pace.dart) aplicam
+os filtros antes da paginação; a saída pode listar as trilhas ou só informar
+a contagem. Ao alterar um favorito, a gravação exige um arquivo novo e
+preserva o original. Nenhum desses fluxos consulta mapas ou GPS.
+
 ## Executar
 
 Requer SDK Dart 3.3 ou superior:
