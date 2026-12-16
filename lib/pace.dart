@@ -46,6 +46,7 @@ class TrailTimePlanner {
     required int availableMinutes,
     int reserveMinutes = 0,
     bool roundTrip = false,
+    bool longestFirst = false,
     double speedKmH = 4,
     double? minKilometers,
     double? maxKilometers,
@@ -77,7 +78,9 @@ class TrailTimePlanner {
     )).where((entry) => entry.estimatedMinutes <= walkingMinutes).toList();
 
     estimated.sort((a, b) {
-      final byTime = a.estimatedMinutes.compareTo(b.estimatedMinutes);
+      final byTime = longestFirst
+          ? b.estimatedMinutes.compareTo(a.estimatedMinutes)
+          : a.estimatedMinutes.compareTo(b.estimatedMinutes);
       return byTime != 0 ? byTime : a.trail.id.compareTo(b.trail.id);
     });
     return List.unmodifiable(estimated);
@@ -89,6 +92,7 @@ class TrailTimePlanner {
     int reserveMinutes = 0,
     bool roundTrip = false,
     bool showTimeBalance = false,
+    bool longestFirst = false,
     double speedKmH = 4,
     double? minKilometers,
     double? maxKilometers,
@@ -105,6 +109,7 @@ class TrailTimePlanner {
       availableMinutes: availableMinutes,
       reserveMinutes: reserveMinutes,
       roundTrip: roundTrip,
+      longestFirst: longestFirst,
       speedKmH: speedKmH,
       minKilometers: minKilometers,
       maxKilometers: maxKilometers,

@@ -82,6 +82,11 @@ que é o tempo disponível menos a pausa e a duração estimada da caminhada.
 A opção só funciona no planejador e respeita `--ida-e-volta`. Sem ela, o
 formato do JSON não muda.
 
+Use `--mais-longas-primeiro` com `--minutos` para ver primeiro as trilhas
+com maior tempo estimado que cabem no orçamento. A ordenação ocorre depois
+dos filtros e antes da paginação, com empate por ID. Sem essa opção,
+o planejador mantém a ordem do menor para o maior tempo.
+
 ## Salvar favoritos localmente
 
 O comando de consulta não altera arquivos. Para incluir ou retirar um favorito, informe **um novo caminho de saída**. Isso preserva o arquivo original e permite usar o exportado em consultas futuras.
