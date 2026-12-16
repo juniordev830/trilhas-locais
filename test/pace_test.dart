@@ -30,6 +30,21 @@ void main() {
   check(suggestions.first.estimatedMinutes == 30, '2 km a 4 km/h = 30 min');
   check(suggestions.last.estimatedMinutes == 75, '5 km a 4 km/h = 75 min');
 
+  final tied = TrailCatalog([
+    ...source.trails,
+    Trail(id: 'a-empate', name: 'Outro percurso', kilometers: 5,
+        difficulty: Difficulty.facil),
+  ]);
+  final longest = TrailTimePlanner.plan(tied,
+      availableMinutes: 90, reserveMinutes: 15, longestFirst: true);
+  check(longest.map((e) => e.trail.id).join(',') == 'a-empate,media,curta',
+      'ordem decrescente com empate por ID e exclusão pelo orçamento');
+  final page = jsonDecode(TrailTimePlanner.report(tied, availableMinutes: 90,
+      reserveMinutes: 15, longestFirst: true, offset: 1, limit: 1,
+      showTimeBalance: true)) as List;
+  check(page.single['id'] == 'media' && page.single['saldo_min'] == 0,
+      'ordena antes de paginar e preserva o saldo');
+
   final withReserve = TrailTimePlanner.plan(source,
       availableMinutes: 90, reserveMinutes: 20);
   check(withReserve.single.trail.id == 'curta', 'reserva filtra caminhada');

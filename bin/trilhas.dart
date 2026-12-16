@@ -19,7 +19,7 @@ void main(List<String> args) {
       throw FormatException(
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas] [--busca=termo] '
-        '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] '
+        '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
         '[--offset=0] [--limit=100] [--contagem] [--sem-observacoes] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]'
       );
@@ -34,6 +34,7 @@ void main(List<String> args) {
     int? reserveMinutes;
     bool roundTrip = false;
     bool showTimeBalance = false;
+    bool longestFirst = false;
     String? favoriteToAdd;
     String? favoriteToRemove;
     String? destination;
@@ -76,6 +77,8 @@ void main(List<String> args) {
         reserveMinutes = int.parse(arg.substring('--pausa='.length));
       } else if (arg == '--ida-e-volta') {
         roundTrip = true;
+      } else if (arg == '--mais-longas-primeiro') {
+        longestFirst = true;
       } else if (arg == '--saldo-tempo') {
         showTimeBalance = true;
       } else if (arg.startsWith('--ritmo=')) {
@@ -94,6 +97,9 @@ void main(List<String> args) {
       }
     }
 
+    if (longestFirst && (availableMinutes == null || countOnly)) {
+      throw FormatException('--mais-longas-primeiro exige --minutos e uma consulta detalhada');
+    }
     if (speedKmH != null && availableMinutes == null) {
       throw FormatException('--ritmo exige --minutos');
     }
@@ -150,6 +156,7 @@ void main(List<String> args) {
             reserveMinutes: reserveMinutes ?? 0,
             roundTrip: roundTrip,
             showTimeBalance: showTimeBalance,
+            longestFirst: longestFirst,
             speedKmH: speedKmH ?? 4,
             minKilometers: minKm,
             maxKilometers: maxKm,
