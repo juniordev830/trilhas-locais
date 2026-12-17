@@ -18,14 +18,35 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 
 ```mermaid
 flowchart TD
-    arq["Catálogo JSON local"] --> cli["CLI: argumentos e validação"]
-    cli --> carga["Armazenamento: lê e valida o catálogo"]
-    carga --> catalogo["Consulta: filtros e ordenação"]
-    carga --> tempo["Planejador: filtra e estima tempo"]
-    catalogo --> saida["JSON no terminal"]
-    tempo --> saida
-    carga --> favoritos["Favoritos: nova versão em memória"]
-    favoritos --> novo["Grava novo catálogo JSON"]
+    subgraph ui["Interface de terminal"]
+        cli["Argumentos e saída JSON<br/>bin/trilhas.dart"]
+    end
+    subgraph domain["Catálogo e planejamento"]
+        catalog["Consulta e favoritos<br/>lib/persistent_trails.dart"]
+        time["Estimativa de duração<br/>lib/pace.dart"]
+        time -->|reusa filtros| catalog
+    end
+    subgraph data["Arquivos locais"]
+        io["Leitura validada e gravação<br/>lib/storage.dart"]
+        source["Catálogo de exemplo<br/>examples/trilhas.json"]
+        export["Novo catálogo<br/>Destino de --salvar"]
+        io -->|lê| source
+        io -.->|grava se solicitado| export
+    end
+    cli -->|carrega ou salva| io
+    cli -->|consulta ou altera favorito| catalog
+    cli -->|estima dentro do tempo| time
+    io -->|restaura catálogo| catalog
+
+    classDef terminal fill:#DCEBFA,stroke:#54779D,color:#172B41,rx:8px,ry:8px
+    classDef rules fill:#DDF0E5,stroke:#51846D,color:#183A2B,rx:8px,ry:8px
+    classDef files fill:#FBE8D7,stroke:#A37549,color:#462E1B,rx:8px,ry:8px
+    class cli terminal
+    class catalog,time rules
+    class io,source,export files
+    style ui fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12px,ry:12px
+    style domain fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12px,ry:12px
+    style data fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12px,ry:12px
 ```
 
 A [CLI](bin/trilhas.dart) carrega os dados com [storage.dart](lib/storage.dart).
