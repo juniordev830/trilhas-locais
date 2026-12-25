@@ -110,7 +110,7 @@ class TrailCatalog {
 
   TrailCatalog withFavorite(String id, bool selected) {
     if (!_trailIds.contains(id)) {
-      throw ArgumentError('Trilha nao encontrada: $id');
+      throw ArgumentError('Trilha nao encontrada');
     }
     final updated = Set<String>.from(favorites);
     if (selected) {

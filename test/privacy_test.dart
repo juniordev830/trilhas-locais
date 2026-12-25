@@ -30,6 +30,41 @@ void main() {
           'erro preserva origem e não cria exportação');
     }
 
+    // Even a rejected private CLI value or path must not be echoed in logs.
+    source.writeAsStringSync(jsonEncode({'trilhas': [], 'favoritas': []}));
+    final original = source.readAsStringSync();
+    const marker = 'PRIVATE_FIXTURE_MARKER';
+    for (final options in [
+      ['--min=$marker'], ['--max=$marker'], ['--ritmo=$marker'],
+      ['--minutos=$marker'], ['--pausa=$marker'],
+      ['--unknown=$marker'],
+      ['--favoritar=$marker', '--salvar=${output.path}'],
+    ]) {
+      final result = Process.runSync(Platform.resolvedExecutable, [
+        'run', 'bin/trilhas.dart', source.path, ...options,
+      ]);
+      check(result.exitCode == 2 && result.stdout == '',
+          'CLI rejeita opção inválida');
+      check(!result.stderr.toString().contains(marker),
+          'diagnóstico não deve divulgar valor privado de opção');
+      check(!output.existsSync() && source.readAsStringSync() == original,
+          'erro de opção preserva origem e não cria exportação');
+    }
+    final missing = Process.runSync(Platform.resolvedExecutable, [
+      'run', 'bin/trilhas.dart', '${directory.path}/$marker.json',
+      '--contagem',
+    ]);
+    check(missing.exitCode == 2 && missing.stdout == '' &&
+        !missing.stderr.toString().contains(marker),
+        'erro de arquivo não revela caminho privado');
+
+    final legacy = Process.runSync(Platform.resolvedExecutable, [
+      'run', 'bin/main.dart', marker,
+    ]);
+    check(legacy.exitCode == 2 && legacy.stdout == '' &&
+        !legacy.stderr.toString().contains(marker),
+        'CLI legada também não revela número inválido');
+
     final trail = Trail(id: 'demo', name: 'Trilha 🚲', kilometers: 1,
         difficulty: Difficulty.facil, notes: 'Observação 📚\nSegunda linha');
     TrailCatalogStorage.saveNew(output, TrailCatalog([trail]));
@@ -38,7 +73,25 @@ void main() {
         'Unicode válido e notas multilinha preservados');
     check(jsonDecode(output.readAsStringSync())['trilhas'].length == 1,
         'exportação JSON válida');
-    print('PASS: 3 entradas recusadas, privacidade e roundtrip Unicode');
+    final privateDestination = File('${directory.path}/$marker.json');
+    privateDestination.writeAsStringSync('existing fixture');
+    final occupied = Process.runSync(Platform.resolvedExecutable, [
+      'run', 'bin/trilhas.dart', output.path,
+      '--favoritar=demo', '--salvar=${privateDestination.path}',
+    ]);
+    check(occupied.exitCode == 2 && occupied.stdout == '' &&
+        !occupied.stderr.toString().contains(marker) &&
+        privateDestination.readAsStringSync() == 'existing fixture',
+        'destino existente preservado sem divulgar caminho');
+    final saved = Process.runSync(Platform.resolvedExecutable, [
+      'run', 'bin/trilhas.dart', output.path,
+      '--favoritar=demo', '--salvar=${directory.path}/$marker-novo.json',
+      '--favoritas',
+    ]);
+    check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
+        jsonDecode(saved.stdout as String).single['id'] == 'demo',
+        'gravação solicitada não registra caminho privado no diagnóstico');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade e roundtrip Unicode');
   } finally {
     directory.deleteSync(recursive: true);
   }
