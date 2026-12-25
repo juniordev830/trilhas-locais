@@ -13,6 +13,18 @@ int parsePageNumber(String argument, String option, int min, int max) {
   return value;
 }
 
+double parseNumber(String argument, String option) {
+  final value = double.tryParse(argument.substring(option.length + 1));
+  if (value == null) throw FormatException('$option exige um numero');
+  return value;
+}
+
+int parseInteger(String argument, String option) {
+  final value = int.tryParse(argument.substring(option.length + 1));
+  if (value == null) throw FormatException('$option exige um inteiro');
+  return value;
+}
+
 void main(List<String> args) {
   try {
     const usage =
@@ -54,9 +66,9 @@ void main(List<String> args) {
         throw FormatException('Opcao duplicada: $option');
       }
       if (arg.startsWith('--min=')) {
-        minKm = double.parse(arg.substring('--min='.length));
+        minKm = parseNumber(arg, '--min');
       } else if (arg.startsWith('--max=')) {
-        maxKm = double.parse(arg.substring('--max='.length));
+        maxKm = parseNumber(arg, '--max');
       } else if (arg.startsWith('--dificuldade=')) {
         final name = arg.substring('--dificuldade='.length);
         final options = Difficulty.values.where((value) => value.name == name);
@@ -77,9 +89,9 @@ void main(List<String> args) {
       } else if (arg == '--nao-favoritas') {
         onlyNonFavorites = true;
       } else if (arg.startsWith('--minutos=')) {
-        availableMinutes = int.parse(arg.substring('--minutos='.length));
+        availableMinutes = parseInteger(arg, '--minutos');
       } else if (arg.startsWith('--pausa=')) {
-        reserveMinutes = int.parse(arg.substring('--pausa='.length));
+        reserveMinutes = parseInteger(arg, '--pausa');
       } else if (arg == '--ida-e-volta') {
         roundTrip = true;
       } else if (arg == '--mais-longas-primeiro') {
@@ -87,7 +99,7 @@ void main(List<String> args) {
       } else if (arg == '--saldo-tempo') {
         showTimeBalance = true;
       } else if (arg.startsWith('--ritmo=')) {
-        speedKmH = double.parse(arg.substring('--ritmo='.length));
+        speedKmH = parseNumber(arg, '--ritmo');
       } else if (arg.startsWith('--favoritar=')) {
         favoriteToAdd = arg.substring('--favoritar='.length);
       } else if (arg.startsWith('--desfavoritar=')) {
@@ -98,7 +110,7 @@ void main(List<String> args) {
           throw FormatException('Informe um arquivo de saida');
         }
       } else {
-        throw FormatException('Parametro desconhecido: $arg');
+        throw FormatException('Parametro desconhecido; consulte --help');
       }
     }
 
@@ -188,7 +200,7 @@ void main(List<String> args) {
         throw FormatException('Use arquivo de saida diferente do catalogo original');
       }
       TrailCatalogStorage.saveNew(file, catalog);
-      stderr.writeln('Catalogo salvo: ${file.path}');
+      stderr.writeln('Catalogo salvo no arquivo solicitado');
     }
     stdout.writeln(output);
   } on FormatException catch (error) {
@@ -197,8 +209,8 @@ void main(List<String> args) {
   } on ArgumentError catch (error) {
     stderr.writeln('Erro: $error');
     exitCode = 2;
-  } on FileSystemException catch (error) {
-    stderr.writeln('Erro: $error');
+  } on FileSystemException {
+    stderr.writeln('Erro: Nao foi possivel ler ou criar o arquivo solicitado');
     exitCode = 2;
   }
 }

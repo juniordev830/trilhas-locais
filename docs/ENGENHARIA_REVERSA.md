@@ -2,7 +2,9 @@
 
 ## Objetivo e fluxo
 
-Catálogo local de trilhas e planejamento por ritmo. bin/trilhas.dart liga os comandos ao catálogo persistente e storage.dart cuida do arquivo. pace.dart estima tempo a partir das entradas disponíveis.
+Catálogo local de trilhas e planejamento por ritmo. bin/trilhas.dart liga os comandos ao catálogo persistente e storage.dart cuida do arquivo. pace.dart estima tempo a partir das entradas disponíveis. Os diagnósticos
+da CLI não repetem valores inválidos, IDs de favoritos inexistentes ou
+caminhos locais; os relatórios JSON solicitados mantêm os campos previstos.
 
 **Tecnologias identificadas** · Dart.
 
@@ -35,7 +37,7 @@ Quais entradas deveriam alterar a previsão de duração, mantendo o percurso or
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [test/catalog_test.dart](../test/catalog_test.dart), [test/pace_test.dart](../test/pace_test.dart), [test/storage_test.dart](../test/storage_test.dart).
+Arquivos para começar a leitura dos cenários de teste: [test/catalog_test.dart](../test/catalog_test.dart), [test/pace_test.dart](../test/pace_test.dart), [test/storage_test.dart](../test/storage_test.dart) e [test/privacy_test.dart](../test/privacy_test.dart).
 
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml).
 

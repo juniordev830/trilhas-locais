@@ -21,7 +21,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 flowchart TD
     subgraph MAPA["Fluxo do projeto"]
         subgraph ui["Interface de terminal"]
-            cli("Argumentos e saída JSON<br/>bin/trilhas.dart")
+            cli("Argumentos, diagnóstico sem valores privados e saída JSON<br/>bin/trilhas.dart")
         end
         subgraph domain["Catálogo e planejamento"]
             catalog("Consulta e favoritos<br/>lib/persistent_trails.dart")
@@ -199,7 +199,12 @@ combina com `--contagem` ou com a alteração de favoritos.
 
 ## Privacidade e pacote fonte (0.1.1)
 
-Erros de sintaxe JSON ou UTF-8 não exibem trechos do catálogo. Nomes e
+Erros de sintaxe JSON ou UTF-8 não exibem trechos do catálogo.
+Os comandos também não repetem valores inválidos de opções, IDs de favoritos
+inexistentes ou caminhos de arquivos nos diagnósticos. A confirmação da
+exportação não imprime o caminho. O relatório JSON solicitado continua
+contendo os campos permitidos pelos filtros: nenhuma anonimização automática
+de nomes e IDs é feita. Nomes e
 observações recusam pares substitutos Unicode incompletos, mesmo em escapes
 JSON. Emojis válidos e observações multilinha permanecem compatíveis.
 A proteção não anonimiza campos em relatórios detalhados: use

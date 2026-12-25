@@ -35,7 +35,10 @@ void main(List<String> args) {
     final catalog = TrailCatalog()
       ..add(Trail('parque', 'Parque fictício', 2.8, 'facil', notes: 'Exemplo, não usar para navegação'))
       ..add(Trail('serra', 'Serra fictícia', 6.4, 'moderada'));
-    final distance = args.isEmpty ? null : double.parse(args.first);
+    final distance = args.isEmpty ? null : double.tryParse(args.first);
+    if (args.isNotEmpty && distance == null) {
+      throw const FormatException('Distância máxima inválida');
+    }
     final difficulty = args.length == 2 ? args[1] : null;
     final data = catalog.filter(maxKm: distance, difficulty: difficulty);
     print(const JsonEncoder.withIndent('  ').convert(data.map((t) => t.toJson()).toList()));
