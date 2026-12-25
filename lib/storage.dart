@@ -25,8 +25,14 @@ class TrailCatalogStorage {
           throw FormatException('Catalogo excede o limite de 1 MiB');
         }
       }
-      decoded =
-          jsonDecode(utf8.decode(bytes.takeBytes(), allowMalformed: false));
+      try {
+        decoded =
+            jsonDecode(utf8.decode(bytes.takeBytes(), allowMalformed: false));
+      } on FormatException {
+        // Dart's parser attaches the original source to FormatException.
+        // Never expose catalog contents through diagnostic output.
+        throw FormatException('Catalogo com JSON ou UTF-8 invalido');
+      }
     } finally {
       input.closeSync();
     }

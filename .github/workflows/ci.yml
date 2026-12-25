@@ -24,6 +24,7 @@ jobs:
       - run: dart run test/catalog_test.dart
       - run: dart run test/pace_test.dart
       - run: dart run test/storage_test.dart
+      - run: dart run test/privacy_test.dart
       - run: dart run bin/main.dart --self-test
       - run: dart run bin/trilhas.dart examples/trilhas.json --max=5
       - run: dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --ritmo=4
@@ -62,3 +63,5 @@ jobs:
           assert source.read_bytes() == original
           print("Reserva da CLI, argumentos e arquivo original verificados")
           PY
+      - name: Verificar pacote fonte independente
+        run: python3 tools/verify_source.py
