@@ -16,27 +16,30 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 
 ## Arquitetura e fluxo dos dados
 
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
 ```mermaid
 flowchart TD
-    subgraph ui["Interface de terminal"]
-        cli["Argumentos e saída JSON<br/>bin/trilhas.dart"]
+    subgraph MAPA["Fluxo do projeto"]
+        subgraph ui["Interface de terminal"]
+            cli("Argumentos e saída JSON<br/>bin/trilhas.dart")
+        end
+        subgraph domain["Catálogo e planejamento"]
+            catalog("Consulta e favoritos<br/>lib/persistent_trails.dart")
+            time("Estimativa de duração<br/>lib/pace.dart")
+            time -->|"reusa filtros"| catalog
+        end
+        subgraph data["Arquivos locais"]
+            io("Leitura validada e gravação<br/>lib/storage.dart")
+            source("Catálogo de exemplo<br/>examples/trilhas.json")
+            export("Novo arquivo com favoritos<br/>Destino de --salvar")
+            io -->|"lê"| source
+            io -.->|"grava se solicitado"| export
+        end
+        cli -->|"carrega ou salva"| io
+        cli -->|"consulta ou altera favorito"| catalog
+        cli -->|"estima dentro do tempo"| time
+        io -->|"restaura catálogo"| catalog
     end
-    subgraph domain["Catálogo e planejamento"]
-        catalog["Consulta e favoritos<br/>lib/persistent_trails.dart"]
-        time["Estimativa de duração<br/>lib/pace.dart"]
-        time -->|reusa filtros| catalog
-    end
-    subgraph data["Arquivos locais"]
-        io["Leitura validada e gravação<br/>lib/storage.dart"]
-        source["Catálogo de exemplo<br/>examples/trilhas.json"]
-        export["Novo catálogo<br/>Destino de --salvar"]
-        io -->|lê| source
-        io -.->|grava se solicitado| export
-    end
-    cli -->|carrega ou salva| io
-    cli -->|consulta ou altera favorito| catalog
-    cli -->|estima dentro do tempo| time
-    io -->|restaura catálogo| catalog
 
     classDef terminal fill:#DCEBFA,stroke:#54779D,color:#172B41,rx:8px,ry:8px
     classDef rules fill:#DDF0E5,stroke:#51846D,color:#183A2B,rx:8px,ry:8px
@@ -47,6 +50,7 @@ flowchart TD
     style ui fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12px,ry:12px
     style domain fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12px,ry:12px
     style data fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12px,ry:12px
+    style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642,rx:14,ry:14
 ```
 
 A [CLI](bin/trilhas.dart) carrega os dados com [storage.dart](lib/storage.dart).
