@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Não lançado
+
+- Recusa diretórios, links simbólicos finais e FIFOs como entrada, antes de abrir o catálogo.
+
 ## 0.1.1
 
 - Erros de JSON/UTF-8 não revelam o conteúdo do catálogo.

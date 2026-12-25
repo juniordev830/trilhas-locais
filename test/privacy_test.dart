@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,7 +9,7 @@ void check(bool condition, String message) {
   if (!condition) throw StateError(message);
 }
 
-void main() {
+Future<void> main() async {
   final directory = Directory.systemTemp.createTempSync('trilhas-privacy-');
   try {
     final source = File('${directory.path}/catalog.json');
@@ -58,6 +59,34 @@ void main() {
         !missing.stderr.toString().contains(marker),
         'erro de arquivo não revela caminho privado');
 
+    // The CLI must not follow a source alias or wait for a pipe writer.
+    if (!Platform.isWindows) {
+      final alias = Link('${directory.path}/$marker-link.json');
+      alias.createSync(source.path);
+      final fifo = '${directory.path}/$marker-fifo.json';
+      final mkfifo = Process.runSync('mkfifo', [fifo]);
+      check(mkfifo.exitCode == 0, 'criação de FIFO fictício');
+      for (final path in [fifo, alias.path, directory.path]) {
+        final child = await Process.start(Platform.resolvedExecutable,
+            ['run', 'bin/trilhas.dart', path, '--contagem']);
+        final out = child.stdout.transform(utf8.decoder).join();
+        final err = child.stderr.transform(utf8.decoder).join();
+        int code;
+        try {
+          code = await child.exitCode.timeout(const Duration(seconds: 10));
+        } on TimeoutException {
+          child.kill(ProcessSignal.sigkill);
+          await child.exitCode;
+          throw StateError('entrada especial bloqueou a consulta');
+        }
+        check(code == 2 && await out == '' &&
+            !(await err).contains(marker),
+            'entrada não regular recusada sem revelar caminho');
+      }
+      check(source.readAsStringSync() == original,
+          'origem preservada ao recusar aliases e entradas especiais');
+    }
+
     final legacy = Process.runSync(Platform.resolvedExecutable, [
       'run', 'bin/main.dart', marker,
     ]);
@@ -91,7 +120,7 @@ void main() {
     check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
         jsonDecode(saved.stdout as String).single['id'] == 'demo',
         'gravação solicitada não registra caminho privado no diagnóstico');
-    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade e roundtrip Unicode');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, roundtrip Unicode e entradas especiais (POSIX)');
   } finally {
     directory.deleteSync(recursive: true);
   }

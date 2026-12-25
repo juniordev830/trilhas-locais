@@ -9,6 +9,15 @@ class TrailCatalogStorage {
   static const int maxInputBytes = 1024 * 1024;
 
   static TrailCatalog load(File source) {
+    // Check before opening: a FIFO may block indefinitely waiting for a writer.
+    // Do not follow a final symbolic link. Parent directories must be trusted.
+    if (FileSystemEntity.typeSync(source.path, followLinks: false) !=
+        FileSystemEntityType.file) {
+      throw FormatException('Catalogo deve ser um arquivo regular');
+    }
+    if (!Platform.isWindows && (source.statSync().mode & 0xf000) != 0x8000) {
+      throw FormatException('Catalogo deve ser um arquivo regular');
+    }
     final input = source.openSync(mode: FileMode.read);
     late final Object? decoded;
     try {

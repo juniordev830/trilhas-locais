@@ -29,7 +29,7 @@ flowchart TD
             time -->|"reusa filtros"| catalog
         end
         subgraph data["Arquivos locais"]
-            io("Leitura validada, erros sem dados e gravação<br/>lib/storage.dart")
+            io("Leitura de arquivo regular, erros sem dados e gravação<br/>lib/storage.dart")
             source("Catálogo de exemplo<br/>examples/trilhas.json")
             export("Novo arquivo com favoritos<br/>Destino de --salvar")
             io -->|"lê"| source
@@ -207,6 +207,9 @@ contendo os campos permitidos pelos filtros: nenhuma anonimização automática
 de nomes e IDs é feita. Nomes e
 observações recusam pares substitutos Unicode incompletos, mesmo em escapes
 JSON. Emojis válidos e observações multilinha permanecem compatíveis.
+A entrada deve ser um arquivo regular; diretórios, links simbólicos finais
+e FIFOs são recusados antes de abrir o catálogo. Essa verificação não é
+proteção contra troca simultânea do caminho: use diretórios confiáveis.
 A proteção não anonimiza campos em relatórios detalhados: use
 `--contagem` ou `--sem-observacoes` conforme o objetivo e mantenha catálogos
 em pastas privadas de confiança. A exportação não oferece criptografia
