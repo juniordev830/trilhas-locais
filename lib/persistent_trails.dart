@@ -9,6 +9,22 @@ String _searchKey(String text) => text.toLowerCase().trim()
     .replaceAll('ç', 'c')
     .replaceAll(RegExp(r'[\u0300-\u036f]'), '');
 
+// JSON can contain escaped, unmatched UTF-16 surrogate code units even
+// when its original bytes are valid UTF-8. Reject them at the domain boundary.
+bool _hasIncompleteUnicode(String text) {
+  for (var i = 0; i < text.length; i++) {
+    final unit = text.codeUnitAt(i);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      if (++i >= text.length) return true;
+      final next = text.codeUnitAt(i);
+      if (next < 0xdc00 || next > 0xdfff) return true;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
 enum Difficulty { facil, moderada, dificil }
 
 class Trail {
@@ -36,6 +52,9 @@ class Trail {
       throw ArgumentError('Distancia precisa ser positiva, ate 500 km');
     }
     if (notes.length > 1000) throw ArgumentError('Observacoes muito extensas');
+    if (_hasIncompleteUnicode(name) || _hasIncompleteUnicode(notes)) {
+      throw ArgumentError('Nome ou observacoes com Unicode incompleto');
+    }
   }
 
   factory Trail.fromJson(Object? input) {

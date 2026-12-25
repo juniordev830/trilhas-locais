@@ -29,7 +29,7 @@ flowchart TD
             time -->|"reusa filtros"| catalog
         end
         subgraph data["Arquivos locais"]
-            io("Leitura validada e gravação<br/>lib/storage.dart")
+            io("Leitura validada, erros sem dados e gravação<br/>lib/storage.dart")
             source("Catálogo de exemplo<br/>examples/trilhas.json")
             export("Novo arquivo com favoritos<br/>Destino de --salvar")
             io -->|"lê"| source
@@ -196,3 +196,47 @@ Use `dart run bin/trilhas.dart examples/trilhas.json --sem-observacoes` para
 omitir o campo `observacoes` do JSON. O catálogo e o planejador mantêm os
 demais campos, filtros e paginação. A opção não modifica arquivos e não se
 combina com `--contagem` ou com a alteração de favoritos.
+
+## Privacidade e pacote fonte (0.1.1)
+
+Erros de sintaxe JSON ou UTF-8 não exibem trechos do catálogo. Nomes e
+observações recusam pares substitutos Unicode incompletos, mesmo em escapes
+JSON. Emojis válidos e observações multilinha permanecem compatíveis.
+A proteção não anonimiza campos em relatórios detalhados: use
+`--contagem` ou `--sem-observacoes` conforme o objetivo e mantenha catálogos
+em pastas privadas de confiança. A exportação não oferece criptografia
+nem transação contra falhas de energia ou alterações externas de diretório.
+
+Com Dart 3.5.4 e Python 3, gere e valide o pacote local:
+
+```sh
+python3 tools/package_source.py
+python3 tools/verify_source.py
+```
+
+O ZIP inclui apenas fontes, testes, exemplos fictícios e documentação.
+A verificação compara dois arquivos e executa análise, suítes e CLI após
+extração isolada, sem dependências de terceiros. Não sobrescreve arquivo
+de pacote existente. Para retornar à versão anterior, reconstrua o commit
+anterior em pasta separada, preservando o catálogo original.
+
+Consulte o [histórico](CHANGELOG.md). O software ainda não possui licença
+autoral declarada. O pacote é destinado à validação privada pelo mantenedor,
+sem publicação comercial.
+
+### Medição local de referência
+
+Em Linux, Dart 3.5.4, consulta CLI `--max=5 --contagem` com registros
+fictícios e distâncias de 1 km, uma execução de aquecimento e mediana de
+três execuções seguintes. Inclui inicialização do processo Dart e leitura
+integral do arquivo, não representa SLA nem desempenho em celular.
+
+| Registros | Bytes | Mediana (ms) |
+| ---: | ---: | ---: |
+| 10 | 728 | 546,175 |
+| 1.000 | 73.808 | 596,260 |
+| 5.000 | 377.808 | 579,760 |
+
+A consulta valida a entrada, filtra e ordena os registros antes de contar;
+o custo cresce com o catálogo e a ordenação. O limite permanece 1 MiB e
+10.000 trilhas. Nenhuma rota real ou serviço externo foi utilizado.
