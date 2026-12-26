@@ -158,7 +158,7 @@ void main(List<String> args) {
     }
 
     final source = File(args.first);
-    var catalog = TrailCatalogStorage.load(source);
+    var catalog = TrailCatalogStorage.load(source, rejectUnknownFields: changingFavorite);
     if (favoriteToAdd != null) {
       catalog = catalog.withFavorite(favoriteToAdd, true);
     } else if (favoriteToRemove != null) {

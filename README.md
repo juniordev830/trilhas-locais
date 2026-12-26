@@ -34,7 +34,7 @@ flowchart TD
             source("Catálogo de exemplo<br/>examples/trilhas.json")
             export("Novo arquivo com favoritos<br/>Destino de --salvar")
             io -->|"lê"| source
-            io -.->|"grava se solicitado"| export
+            io -.->|"grava se formato conhecido"| export
         end
         cli -->|"carrega ou salva"| io
         cli -->|"consulta ou altera favorito"| catalog
@@ -171,7 +171,12 @@ dart run bin/trilhas.dart trilhas-atualizadas.json --favoritas
 dart run bin/trilhas.dart trilhas-atualizadas.json --desfavoritar=trilha-02 --salvar=trilhas-revisadas.json
 ```
 
-O programa recusa sobrescrever arquivos existentes, inclusive o próprio catálogo de entrada. A exportação normalmente usa JSON indentado. Se apenas a versão compacta couber em 1 MiB, ela é salva sem indentação (e sem quebra de linha final se atingir o limite exato); se nenhuma couber, o programa não cria o arquivo. Também rejeita IDs de favoritos inexistentes, IDs repetidos no JSON, campos inválidos e arquivos de entrada acima de **1 MiB**. Não use catálogos pessoais como exemplos versionados no Git.
+O programa recusa sobrescrever arquivos existentes, inclusive o próprio catálogo de entrada. A exportação normalmente usa JSON indentado. Se apenas a versão compacta couber em 1 MiB, ela é salva sem indentação (e sem quebra de linha final se atingir o limite exato); se nenhuma couber, o programa não cria o arquivo. Também rejeita IDs de favoritos inexistentes, IDs repetidos no JSON, campos inválidos e arquivos de entrada acima de **1 MiB**. Consultas reconhecem os campos conhecidos mesmo se houver extensões no JSON;
+a alteração de favoritos/exportação recusa campos desconhecidos na raiz ou
+nos registros, em vez de criar uma cópia que descarte esses dados. A recusa
+não expõe nomes dos campos nem conteúdo. A biblioteca oferece a mesma
+proteção com `TrailCatalogStorage.load(arquivo, rejectUnknownFields: true)`
+antes de alterar e salvar. Não use catálogos pessoais como exemplos versionados no Git.
 
 A implementação persistente está isolada em `lib/persistent_trails.dart`, `lib/storage.dart` e `lib/pace.dart`; o núcleo legado de `lib/trails.dart` permanece compatível. Os testes do projeto podem ser executados com:
 
