@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Consulta e exportação recusam chaves JSON duplicadas, inclusive equivalentes após decodificar escapes, sem expor dados do catálogo.
+
 - Exportação de favoritos recusa campos desconhecidos no catálogo e nas trilhas, preservando extensões que não poderia serializar; consultas permanecem compatíveis.
 
 - Resumo agregado por dificuldade e favoritos, após filtros e sem detalhes individuais.

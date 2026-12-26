@@ -120,6 +120,40 @@ void main() {
       }
     }
 
+    // JSON decoding alone retains only the last duplicate property.
+    final ambiguous = File('${directory.path}/ambiguous.json');
+    final ambiguousOut = File('${directory.path}/ambiguous-out.json');
+    final singleTrail = '{"id":"curta","nome":"Percurso","distancia_km":2,"dificuldade":"facil"}';
+    for (final raw in [
+      '{"trilhas":[],"trilhas":[$singleTrail],"favoritas":[]}',
+      r'{"trilhas":[{"id":"curta","nome":"ANTIGO","n\u006fme":"NOVO","distancia_km":2,"dificuldade":"facil"}],"favoritas":[]}',
+      '{"trilhas":[$singleTrail],"favoritas":[],"extra":[{"PRIVATE_FIELD":1,"PRIVATE_FIELD":2}]}',
+    ]) {
+      ambiguous.writeAsStringSync(raw);
+      for (final args in [
+        ['--contagem'],
+        ['--favoritar=curta', '--salvar=${ambiguousOut.path}'],
+      ]) {
+        final result = Process.runSync(Platform.resolvedExecutable,
+            ['run', 'bin/trilhas.dart', ambiguous.path, ...args]);
+        check(result.exitCode == 2 && result.stdout == '' &&
+            !result.stderr.toString().contains('PRIVATE_FIELD') &&
+            !ambiguousOut.existsSync() && ambiguous.readAsStringSync() == raw,
+            'chave JSON duplicada recusada sem divulgar ou gravar dados');
+      }
+    }
+    // Braces, colons and escaped quotes in values are not object keys.
+    ambiguous.writeAsStringSync(jsonEncode({
+      'trilhas': [
+        {'id': 'curta', 'nome': 'Percurso', 'distancia_km': 2,
+          'dificuldade': 'facil', 'observacoes': '{"nome": "valor"}: \\"'},
+      ],
+      'favoritas': [],
+      'extra': [{'nome': 'A'}, {'nome': 'B'}],
+    }));
+    check(TrailCatalogStorage.load(ambiguous).trails.single.id == 'curta',
+        'chaves em objetos distintos e texto com pontuação permanecem válidos');
+
     final invalid = File('${directory.path}/invalido.json');
     invalid.writeAsStringSync('{"trilhas":[],"favoritas":["x","x"]}');
     rejects(() => TrailCatalogStorage.load(invalid));

@@ -35,14 +35,16 @@ class TrailCatalogStorage {
           throw FormatException('Catalogo excede o limite de 1 MiB');
         }
       }
+      late final String raw;
       try {
-        decoded =
-            jsonDecode(utf8.decode(bytes.takeBytes(), allowMalformed: false));
+        raw = utf8.decode(bytes.takeBytes(), allowMalformed: false);
+        decoded = jsonDecode(raw);
       } on FormatException {
         // Dart's parser attaches the original source to FormatException.
         // Never expose catalog contents through diagnostic output.
         throw FormatException('Catalogo com JSON ou UTF-8 invalido');
       }
+      _rejectDuplicateKeys(raw);
     } finally {
       input.closeSync();
     }
@@ -75,6 +77,43 @@ class TrailCatalogStorage {
       trails.map((item) => Trail.fromJson(item)).toList(),
       favorites: ids.toSet(),
     );
+  }
+
+  // Dart's decoder validates JSON syntax but collapses duplicate keys. In
+  // the already validated document, inspect only object boundaries and string
+  // tokens followed by a colon. Decode key escapes exactly as jsonDecode does.
+  // Iterative traversal also covers objects in arrays and unknown extensions.
+  static void _rejectDuplicateKeys(String raw) {
+    final objects = <Set<String>>[];
+    var i = 0;
+    while (i < raw.length) {
+      final unit = raw.codeUnitAt(i++);
+      if (unit == 0x7b) { // {
+        objects.add(<String>{});
+      } else if (unit == 0x7d) { // }
+        objects.removeLast();
+      } else if (unit == 0x22) { // string
+        final start = i - 1;
+        while (i < raw.length) {
+          final character = raw.codeUnitAt(i++);
+          if (character == 0x5c) {
+            i++; // Escaped code unit, including a quote or backslash.
+          } else if (character == 0x22) {
+            break;
+          }
+        }
+        final end = i;
+        while (i < raw.length && const {0x20, 0x09, 0x0a, 0x0d}.contains(raw.codeUnitAt(i))) {
+          i++;
+        }
+        if (i < raw.length && raw.codeUnitAt(i) == 0x3a) {
+          final key = jsonDecode(raw.substring(start, end)) as String;
+          if (!objects.last.add(key)) {
+            throw FormatException('Catalogo contem chaves JSON duplicadas');
+          }
+        }
+      }
+    }
   }
 
   static Map<String, Object> _document(TrailCatalog catalog) {
