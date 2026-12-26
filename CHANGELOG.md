@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+- Resumo agregado por dificuldade e favoritos, após filtros e sem detalhes individuais.
+- Biblioteca valida limites de paginação e rejeita consultas agregadas paginadas.
+
 - Recusa diretórios, links simbólicos finais e FIFOs como entrada, antes de abrir o catálogo.
 
 ## 0.1.1

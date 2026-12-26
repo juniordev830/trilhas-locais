@@ -113,5 +113,15 @@ void main() {
   check(TrailTimePlanner.estimateMinutes(500, speedKmH: 12, roundTrip: true)
       == 5000, 'valida 500 km cadastrados, nao a distancia dobrada');
   invalid(() => TrailTimePlanner.estimateMinutes(500.01, roundTrip: true));
+  final aggregate = jsonDecode(TrailTimePlanner.report(marked, availableMinutes: 90,
+      reserveMinutes: 15, summaryOnly: true)) as Map;
+  check(aggregate['total'] == 2 && aggregate['favoritas'] == 1 &&
+      aggregate['nao_favoritas'] == 1 && aggregate['por_dificuldade']['facil'] == 2,
+      'resumo considera orçamento e pausa antes de agregar');
+  invalid(() => TrailTimePlanner.report(source, availableMinutes: 90,
+      summaryOnly: true, showTimeBalance: true));
+  invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, limit: 0));
+  invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, countOnly: true, offset: 1));
+  invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, limit: 1001));
   print('PASS: time budget, speed, filters, favorites, immutable output, argument validation');
 }

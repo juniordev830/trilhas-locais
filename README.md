@@ -12,6 +12,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 - Gerenciar favoritos com estado imutável e exportar um catálogo JSON atualizado para **novo arquivo**, sem sobrescrever o original.
 - Buscar trecho do nome ou ID, sem distinguir maiúsculas e acentos.
 - Ordenar resultados por distância, nome e ID (desempate antes da paginação).
+- Consultar contagens e resumo por dificuldade e favoritos sem listar registros individuais.
 - Testar que filtro de até 5 km exclui percurso de 7,2 km.
 
 ## Arquitetura e fluxo dos dados
@@ -24,7 +25,7 @@ flowchart TD
             cli("Argumentos, diagnóstico sem valores privados e saída JSON<br/>bin/trilhas.dart")
         end
         subgraph domain["Catálogo e planejamento"]
-            catalog("Consulta e favoritos<br/>lib/persistent_trails.dart")
+            catalog("Consulta, favoritos e resumo agregado<br/>lib/persistent_trails.dart")
             time("Estimativa de duração<br/>lib/pace.dart")
             time -->|"reusa filtros"| catalog
         end
@@ -55,8 +56,8 @@ flowchart TD
 
 A [CLI](bin/trilhas.dart) carrega os dados com [storage.dart](lib/storage.dart).
 A [consulta](lib/persistent_trails.dart) e o [planejador](lib/pace.dart) aplicam
-os filtros antes da paginação; a saída pode listar as trilhas ou só informar
-a contagem. Ao alterar um favorito, a gravação exige um arquivo novo e
+os filtros antes da paginação; a saída pode listar as trilhas, informar
+a contagem ou resumir por dificuldade e favoritos. Ao alterar um favorito, a gravação exige um arquivo novo e
 preserva o original. Nenhum desses fluxos consulta mapas ou GPS.
 
 ## Executar
@@ -106,6 +107,23 @@ favoritos.
 dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --favoritas --contagem
 ```
 
+Para conferir a distribuição sem listar registros individuais, utilize
+`--resumo` (alternativa a `--contagem`):
+
+```bash
+dart run bin/trilhas.dart examples/trilhas.json --resumo
+```
+
+A resposta contém somente `total`, `favoritas`, `nao_favoritas` e
+`por_dificuldade` (com `facil`, `moderada` e `dificil`, inclusive
+categorias de valor zero). O total corresponde ao conjunto **após todos
+os filtros**, incluindo o orçamento aritmético do planejador quando
+solicitado. Não publica nomes, IDs, observações ou distâncias
+individuais, mas uma contagem de grupos muito pequenos não garante
+anonimato. É uma operação somente leitura e não aceita paginação,
+`--contagem`, `--sem-observacoes`, saldo de tempo, ordenação por tempo
+decrescente ou alterações de favoritos. A biblioteca aplica os mesmos
+limites de paginação da CLI e rejeita paginação nas consultas agregadas.
 
 ## Escopo atual
 

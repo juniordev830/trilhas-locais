@@ -88,6 +88,42 @@ class Trail {
   };
 }
 
+/// Shared query contract for the library and CLI, independent of the data.
+void validateReportOptions({
+  required bool countOnly,
+  required bool summaryOnly,
+  required int offset,
+  required int? limit,
+}) {
+  if (offset < 0 || offset > 2147483647 || (limit != null && (limit < 1 || limit > 1000))) {
+    throw ArgumentError('Paginacao invalida');
+  }
+  if (countOnly && summaryOnly) {
+    throw ArgumentError('Escolha contagem ou resumo');
+  }
+  if ((countOnly || summaryOnly) && (offset != 0 || limit != null)) {
+    throw ArgumentError('Consulta agregada nao aceita paginacao');
+  }
+}
+
+/// Counts only, never includes IDs, titles, notes or individual distances.
+String summarizeTrails(Iterable<Trail> trails, Set<String> favorites) {
+  final counts = {for (final difficulty in Difficulty.values) difficulty.name: 0};
+  var total = 0;
+  var selected = 0;
+  for (final trail in trails) {
+    total++;
+    counts.update(trail.difficulty.name, (value) => value + 1);
+    if (favorites.contains(trail.id)) selected++;
+  }
+  return jsonEncode({
+    'total': total,
+    'favoritas': selected,
+    'nao_favoritas': total - selected,
+    'por_dificuldade': counts,
+  });
+}
+
 class TrailCatalog {
   final List<Trail> trails;
   final Set<String> favorites;
@@ -167,10 +203,13 @@ class TrailCatalog {
     bool favoritesOnly = false,
     String? search,
     bool countOnly = false,
+    bool summaryOnly = false,
     bool includeNotes = true,
     int offset = 0,
     int? limit,
   }) {
+    validateReportOptions(countOnly: countOnly, summaryOnly: summaryOnly,
+        offset: offset, limit: limit);
     final results = find(
       minKilometers: minKilometers,
       maxKilometers: maxKilometers,
@@ -179,6 +218,7 @@ class TrailCatalog {
       search: search,
     );
     if (countOnly) return jsonEncode({'total': results.length});
+    if (summaryOnly) return summarizeTrails(results, favorites);
     final remaining = results.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(

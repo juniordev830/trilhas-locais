@@ -31,7 +31,7 @@ void main(List<String> args) {
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas|--nao-favoritas] [--busca=termo] '
         '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
-        '[--offset=0] [--limit=100] [--contagem] [--sem-observacoes] '
+        '[--offset=0] [--limit=100] [--contagem|--resumo] [--sem-observacoes] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]';
     if (args.length == 1 && (args.single == '--help' || args.single == '-h')) {
       stdout.writeln(usage);
@@ -55,6 +55,7 @@ void main(List<String> args) {
     String? destination;
     String? search;
     bool countOnly = false;
+    bool summaryOnly = false;
     bool includeNotes = true;
     int? offset;
     int? limit;
@@ -82,6 +83,8 @@ void main(List<String> args) {
         limit = parsePageNumber(arg, '--limit', 1, 1000);
       } else if (arg == '--contagem') {
         countOnly = true;
+      } else if (arg == '--resumo') {
+        summaryOnly = true;
       } else if (arg == '--sem-observacoes') {
         includeNotes = false;
       } else if (arg == '--favoritas') {
@@ -114,7 +117,11 @@ void main(List<String> args) {
       }
     }
 
-    if (longestFirst && (availableMinutes == null || countOnly)) {
+    if (countOnly && summaryOnly) {
+      throw FormatException('Escolha --contagem ou --resumo');
+    }
+    final aggregateOnly = countOnly || summaryOnly;
+    if (longestFirst && (availableMinutes == null || aggregateOnly)) {
       throw FormatException('--mais-longas-primeiro exige --minutos e uma consulta detalhada');
     }
     if (speedKmH != null && availableMinutes == null) {
@@ -136,12 +143,12 @@ void main(List<String> args) {
     if (onlyNonFavorites && (onlyFavorites || changingFavorite || destination != null)) {
       throw FormatException('--nao-favoritas vale apenas para consultas sem --favoritas');
     }
-    if (!includeNotes && (countOnly || changingFavorite || destination != null)) {
+    if (!includeNotes && (aggregateOnly || changingFavorite || destination != null)) {
       throw FormatException('--sem-observacoes só vale para consultas detalhadas');
     }
-    if (countOnly && (offset != null || limit != null || showTimeBalance ||
+    if (aggregateOnly && (offset != null || limit != null || showTimeBalance ||
         changingFavorite || destination != null)) {
-      throw FormatException('--contagem não aceita paginação, saldo de tempo ou alterações de favoritos');
+      throw FormatException('${countOnly ? '--contagem' : '--resumo'} não aceita paginação, saldo de tempo ou alterações de favoritos');
     }
     if ((offset != null || limit != null) && (changingFavorite || destination != null)) {
       throw FormatException('Paginação não pode ser combinada com alterar ou salvar favoritos');
@@ -171,6 +178,7 @@ void main(List<String> args) {
             favoritesOnly: onlyFavorites,
             search: search,
             countOnly: countOnly,
+            summaryOnly: summaryOnly,
             includeNotes: includeNotes,
             offset: offset ?? 0,
             limit: limit,
@@ -189,6 +197,7 @@ void main(List<String> args) {
             favoritesOnly: onlyFavorites,
             search: search,
             countOnly: countOnly,
+            summaryOnly: summaryOnly,
             includeNotes: includeNotes,
             offset: offset ?? 0,
             limit: limit,

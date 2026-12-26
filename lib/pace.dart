@@ -100,10 +100,16 @@ class TrailTimePlanner {
     bool favoritesOnly = false,
     String? search,
     bool countOnly = false,
+    bool summaryOnly = false,
     bool includeNotes = true,
     int offset = 0,
     int? limit,
   }) {
+    validateReportOptions(countOnly: countOnly, summaryOnly: summaryOnly,
+        offset: offset, limit: limit);
+    if ((countOnly || summaryOnly) && (showTimeBalance || longestFirst)) {
+      throw ArgumentError('Consulta agregada nao aceita saldo ou ordenacao de tempo');
+    }
     final entries = plan(
       catalog,
       availableMinutes: availableMinutes,
@@ -118,6 +124,7 @@ class TrailTimePlanner {
       search: search,
     );
     if (countOnly) return jsonEncode({'total': entries.length});
+    if (summaryOnly) return summarizeTrails(entries.map((entry) => entry.trail), catalog.favorites);
     final remaining = entries.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
     return const JsonEncoder.withIndent('  ').convert(
