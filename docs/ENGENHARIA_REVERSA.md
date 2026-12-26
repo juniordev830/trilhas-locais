@@ -5,6 +5,9 @@
 Catálogo local de trilhas e planejamento por ritmo. bin/trilhas.dart liga os comandos ao catálogo persistente e storage.dart cuida do arquivo. pace.dart estima tempo a partir das entradas disponíveis. Os diagnósticos
 da CLI não repetem valores inválidos, IDs de favoritos inexistentes ou
 caminhos locais; os relatórios JSON solicitados mantêm os campos previstos.
+Catálogo e planejador compartilham validação dos parâmetros de relatório
+e agregação por dificuldade e favoritos; filtros são aplicados antes de
+contar, sem detalhes individuais ou alteração do arquivo.
 
 **Tecnologias identificadas** · Dart.
 
@@ -17,7 +20,7 @@ caminhos locais; os relatórios JSON solicitados mantêm os campos previstos.
 | [bin/main.dart](../bin/main.dart) | Ponto de leitura para entrada ou composição | `check`, `runTests`, `main` |
 | [bin/trilhas.dart](../bin/trilhas.dart) | Implementação | `main` |
 | [lib/pace.dart](../lib/pace.dart) | Implementação | `TrailEstimate`, `TrailTimePlanner`, `estimateMinutes`, `plan`, `report` |
-| [lib/persistent_trails.dart](../lib/persistent_trails.dart) | Implementação | `Difficulty`, `Trail`, `TrailCatalog` |
+| [lib/persistent_trails.dart](../lib/persistent_trails.dart) | Implementação | `Difficulty`, `Trail`, `TrailCatalog`, `validateReportOptions`, `summarizeTrails` |
 | [lib/storage.dart](../lib/storage.dart) | Implementação | `TrailCatalogStorage`, `saveNew`, `load`, `encode` |
 | [lib/trails.dart](../lib/trails.dart) | Implementação | `Trail`, `TrailCatalog`, `add`, `favorite` |
 

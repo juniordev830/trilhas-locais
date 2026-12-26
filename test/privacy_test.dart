@@ -102,6 +102,46 @@ Future<void> main() async {
         'Unicode válido e notas multilinha preservados');
     check(jsonDecode(output.readAsStringSync())['trilhas'].length == 1,
         'exportação JSON válida');
+    // CLI summary scans only the filtered set, preserving the source,
+    // without serializing names, IDs, distances or notes.
+    final summarySource = File('${directory.path}/summary.json');
+    TrailCatalogStorage.saveNew(summarySource, TrailCatalog([
+      Trail(id: 'fixture-a', name: marker, kilometers: 2,
+          difficulty: Difficulty.facil, notes: marker),
+      Trail(id: 'fixture-b', name: 'Fictícia B', kilometers: 5,
+          difficulty: Difficulty.moderada),
+      Trail(id: 'fixture-c', name: 'Fictícia C', kilometers: 8,
+          difficulty: Difficulty.dificil),
+    ], favorites: {'fixture-a', 'fixture-c'}));
+    final summaryOriginal = summarySource.readAsBytesSync().toString();
+    ProcessResult summaryRun(List<String> options) => Process.runSync(
+        Platform.resolvedExecutable, ['run', 'bin/trilhas.dart', summarySource.path, ...options]);
+    final aggregated = summaryRun(['--resumo', '--max=5']);
+    check(aggregated.exitCode == 0 && aggregated.stderr == '' &&
+        !aggregated.stdout.toString().contains(marker) &&
+        !aggregated.stdout.toString().contains('fixture-a'),
+        'resumo filtrado sem identificação');
+    check(jsonEncode(jsonDecode(aggregated.stdout as String)) ==
+        '{"total":2,"favoritas":1,"nao_favoritas":1,"por_dificuldade":{"facil":1,"moderada":1,"dificil":0}}',
+        'resumo por dificuldade e favoritos');
+    final planned = summaryRun(['--resumo', '--minutos=90', '--pausa=20']);
+    check(planned.exitCode == 0 && jsonDecode(planned.stdout as String)['total'] == 1,
+        'resumo aplica filtro aritmético de tempo e pausa');
+    final nonFavorites = summaryRun(['--resumo', '--nao-favoritas']);
+    check(nonFavorites.exitCode == 0 && jsonDecode(nonFavorites.stdout as String)['favoritas'] == 0 &&
+        jsonDecode(nonFavorites.stdout as String)['total'] == 1, 'resumo não favoritas');
+    for (final options in [
+      ['--contagem'], ['--offset=0'], ['--limit=1'], ['--sem-observacoes'],
+      ['--minutos=90', '--saldo-tempo'], ['--minutos=90', '--mais-longas-primeiro'],
+      ['--favoritar=fixture-b', '--salvar=${directory.path}/forbidden.json'],
+    ]) {
+      final invalidSummary = summaryRun(['--resumo', ...options]);
+      check(invalidSummary.exitCode == 2 && invalidSummary.stdout == '',
+          'resumo recusa combinação incompatível');
+    }
+    check(!File('${directory.path}/forbidden.json').existsSync() &&
+        summarySource.readAsBytesSync().toString() == summaryOriginal,
+        'resumo preserva bytes e não cria exportação');
     final privateDestination = File('${directory.path}/$marker.json');
     privateDestination.writeAsStringSync('existing fixture');
     final occupied = Process.runSync(Platform.resolvedExecutable, [
@@ -120,7 +160,7 @@ Future<void> main() async {
     check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
         jsonDecode(saved.stdout as String).single['id'] == 'demo',
         'gravação solicitada não registra caminho privado no diagnóstico');
-    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, roundtrip Unicode e entradas especiais (POSIX)');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, roundtrip Unicode e entradas especiais (POSIX)');
   } finally {
     directory.deleteSync(recursive: true);
   }

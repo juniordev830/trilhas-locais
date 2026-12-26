@@ -73,5 +73,22 @@ void main() {
     check(pages.join(',') == 'a,b,c', 'empates de distância e nome usam ID antes da paginação');
   }
 
+  final summary = jsonDecode(marked.report(summaryOnly: true)) as Map;
+  check(summary['total'] == 3 && summary['favoritas'] == 1 &&
+      summary['nao_favoritas'] == 2 && summary['por_dificuldade']['facil'] == 2 &&
+      summary['por_dificuldade']['moderada'] == 1 &&
+      summary['por_dificuldade']['dificil'] == 0, 'resumo agrega sem detalhes');
+  final empty = jsonDecode(marked.report(summaryOnly: true, search: 'nenhum')) as Map;
+  check(empty['total'] == 0 && empty['favoritas'] == 0 &&
+      (empty['por_dificuldade'] as Map).values.every((v) => v == 0),
+      'resumo vazio mantém categorias');
+  fails(() => catalog.report(countOnly: true, summaryOnly: true));
+  fails(() => catalog.report(summaryOnly: true, limit: 1));
+  // Library callers deserve the same pagination restrictions as CLI users.
+  fails(() => catalog.report(limit: 0));
+  fails(() => catalog.report(offset: -1));
+  fails(() => catalog.report(countOnly: true, limit: 1));
+  fails(() => catalog.report(limit: 1001));
+
   print('PASS: distance, difficulty, favorites, ordering, validation and JSON report');
 }
