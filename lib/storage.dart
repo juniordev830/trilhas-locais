@@ -8,7 +8,8 @@ import 'persistent_trails.dart';
 class TrailCatalogStorage {
   static const int maxInputBytes = 1024 * 1024;
 
-  static TrailCatalog load(File source) {
+  /// Queries tolerate future fields; a rewrite must not silently discard them.
+  static TrailCatalog load(File source, {bool rejectUnknownFields = false}) {
     // Check before opening: a FIFO may block indefinitely waiting for a writer.
     // Do not follow a final symbolic link. Parent directories must be trusted.
     if (FileSystemEntity.typeSync(source.path, followLinks: false) !=
@@ -48,6 +49,10 @@ class TrailCatalogStorage {
     if (decoded is! Map<String, dynamic>) {
       throw FormatException('Catalogo deve ser um objeto JSON');
     }
+    if (rejectUnknownFields &&
+        decoded.keys.any((key) => !const {'trilhas', 'favoritas'}.contains(key))) {
+      throw FormatException('Catalogo contem campos desconhecidos; exportacao recusada');
+    }
     final trails = decoded['trilhas'];
     final favorites = decoded['favoritas'];
     if (trails is! List || favorites is! List) {
@@ -61,6 +66,11 @@ class TrailCatalogStorage {
       throw FormatException('Favoritas contem IDs duplicados');
     }
 
+    if (rejectUnknownFields && trails.any((item) =>
+        item is Map<String, dynamic> && item.keys.any((key) =>
+            !const {'id', 'nome', 'distancia_km', 'dificuldade', 'observacoes'}.contains(key)))) {
+      throw FormatException('Trilha contem campos desconhecidos; exportacao recusada');
+    }
     return TrailCatalog(
       trails.map((item) => Trail.fromJson(item)).toList(),
       favorites: ids.toSet(),

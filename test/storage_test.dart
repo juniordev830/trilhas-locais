@@ -92,6 +92,34 @@ void main() {
     check(TrailCatalogStorage.load(output).favorites.length == 2,
         'saida existente preservada');
 
+    // A newer schema may carry fields this version cannot serialize. Queries
+    // can still read known fields; mutation/export must not lose the extras.
+    final extendedSource = File('${directory.path}/extended.json');
+    final extendedOutput = File('${directory.path}/extended-out.json');
+    for (final rootExtension in [true, false]) {
+      final document = jsonDecode(original) as Map<String, dynamic>;
+      if (rootExtension) {
+        document['PRIVATE_EXTENSION'] = {'opaque': 1};
+      } else {
+        (document['trilhas'] as List).first['PRIVATE_EXTENSION'] = ['opaque'];
+      }
+      final raw = jsonEncode(document);
+      extendedSource.writeAsStringSync(raw);
+      final query = Process.runSync(Platform.resolvedExecutable,
+          ['run', 'bin/trilhas.dart', extendedSource.path, '--contagem']);
+      check(query.exitCode == 0 && query.stdout == '{"total":3}\n',
+          'consulta aceita campos novos sem regravar');
+      for (final flag in ['--favoritar=media', '--desfavoritar=curta']) {
+        final rejected = Process.runSync(Platform.resolvedExecutable,
+            ['run', 'bin/trilhas.dart', extendedSource.path,
+             flag, '--salvar=${extendedOutput.path}']);
+        check(rejected.exitCode == 2 && rejected.stdout == '' &&
+            !rejected.stderr.toString().contains('PRIVATE_EXTENSION') &&
+            !extendedOutput.existsSync() && extendedSource.readAsStringSync() == raw,
+            'exportação rejeita extensão desconhecida sem perder dados');
+      }
+    }
+
     final invalid = File('${directory.path}/invalido.json');
     invalid.writeAsStringSync('{"trilhas":[],"favoritas":["x","x"]}');
     rejects(() => TrailCatalogStorage.load(invalid));

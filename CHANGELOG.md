@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Exportação de favoritos recusa campos desconhecidos no catálogo e nas trilhas, preservando extensões que não poderia serializar; consultas permanecem compatíveis.
+
 - Resumo agregado por dificuldade e favoritos, após filtros e sem detalhes individuais.
 - Biblioteca valida limites de paginação e rejeita consultas agregadas paginadas.
 
