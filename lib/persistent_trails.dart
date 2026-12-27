@@ -25,6 +25,11 @@ bool _hasIncompleteUnicode(String text) {
   return false;
 }
 
+// A title must contain at least one graphic character, not merely spacing,
+// formatting controls or unattached combining marks. Preserve valid Unicode
+// sequences (including emoji joiners) when accompanied by graphic content.
+final _visibleTitle = RegExp(r'[\p{L}\p{N}\p{S}\p{P}]', unicode: true);
+
 enum Difficulty { facil, moderada, dificil }
 
 class Trail {
@@ -44,7 +49,7 @@ class Trail {
     if (!RegExp(r'^[a-z0-9-]{1,60}$').hasMatch(id)) {
       throw ArgumentError('ID da trilha invalido');
     }
-    if (name.trim().isEmpty || name.length > 120 ||
+    if (name.length > 120 || !_visibleTitle.hasMatch(name) ||
         RegExp(r'[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]').hasMatch(name)) {
       throw ArgumentError('Nome invalido');
     }

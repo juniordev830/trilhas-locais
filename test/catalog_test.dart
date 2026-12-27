@@ -43,6 +43,14 @@ void main() {
   fails(() => Trail(
     id: 'control', name: 'Trilha\nFalsa', kilometers: 2, difficulty: Difficulty.facil,
   ));
+  for (final title in ['\u200b', '\u2060\u00ad', '\u0301\ufe0f', ' \u200d ']) {
+    fails(() => Trail(id: 'blank', name: title, kilometers: 2,
+        difficulty: Difficulty.facil));
+  }
+  for (final title in ['A\u0301', 'مسار', '👩‍💻', '123', '¡!']) {
+    check(Trail(id: 'visible', name: title, kilometers: 2,
+        difficulty: Difficulty.facil).name == title, 'titulo visivel preservado');
+  }
   check(Trail(id: 'ok', name: 'Trilha São José', kilometers: 2,
       difficulty: Difficulty.facil).name == 'Trilha São José', 'valid Portuguese title');
 
