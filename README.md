@@ -33,6 +33,9 @@ flowchart TD
             io("Leitura de arquivo regular, JSON inequívoco e gravação<br/>lib/storage.dart")
             source("Catálogo de exemplo<br/>examples/trilhas.json")
             export("Novo arquivo com favoritos<br/>Destino de --salvar")
+            pack("Fontes permitidas · leitura verificada<br/>tools/package_source.py")
+            zip("ZIP reproduzível")
+            pack -->|"valida e coleta"| zip
             io -->|"lê"| source
             io -.->|"grava se formato conhecido"| export
         end
@@ -47,7 +50,7 @@ flowchart TD
     classDef files fill:#FBE8D7,stroke:#A37549,color:#462E1B,rx:8px,ry:8px
     class cli terminal
     class catalog,time rules
-    class io,source,export files
+    class io,source,export,pack,zip files
     style ui fill:#F1F6FD,stroke:#54779D,color:#172B41,rx:12px,ry:12px
     style domain fill:#EFF8F2,stroke:#51846D,color:#183A2B,rx:12px,ry:12px
     style data fill:#FFF6ED,stroke:#A37549,color:#462E1B,rx:12px,ry:12px
@@ -250,6 +253,11 @@ python3 tools/verify_source.py
 ```
 
 O ZIP inclui apenas fontes, testes, exemplos fictícios e documentação.
+Antes de criar o ZIP, o empacotador recusa arquivos não regulares, links
+físicos múltiplos, links simbólicos, fontes acima de 2 MiB (inclusive se
+crescerem durante a leitura) e alterações detectadas durante a leitura.
+A comparação de identidade e metadados não garante snapshot atômico; use
+checkout e diretório de destino confiáveis.
 A verificação compara dois arquivos e executa análise, suítes e CLI após
 extração isolada, sem dependências de terceiros. Não sobrescreve arquivo
 de pacote existente. Para retornar à versão anterior, reconstrua o commit
