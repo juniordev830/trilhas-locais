@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Títulos recusam controles de apresentação bidirecional e separadores Unicode, sem remover caracteres válidos nem alterar o catálogo original.
+
 - Consulta e exportação recusam chaves JSON duplicadas, inclusive equivalentes após decodificar escapes, sem expor dados do catálogo.
 
 - Exportação de favoritos recusa campos desconhecidos no catálogo e nas trilhas, preservando extensões que não poderia serializar; consultas permanecem compatíveis.

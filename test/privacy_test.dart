@@ -31,6 +31,30 @@ Future<void> main() async {
           'erro preserva origem e não cria exportação');
     }
 
+    // A one-line catalog title must not inject line boundaries or bidi layout.
+    for (final code in [0x0085, 0x009f, 0x2028, 0x2029, 0x061c,
+        0x200e, 0x200f, 0x202a, 0x202e, 0x2066, 0x2069]) {
+      final body = jsonEncode({
+        'trilhas': [
+          {'id': 'demo', 'nome': 'PRIVATE_FIXTURE_MARKER${String.fromCharCode(code)}fim',
+           'distancia_km': 1, 'dificuldade': 'facil'},
+        ],
+        'favoritas': [],
+      });
+      source.writeAsStringSync(body);
+      for (final options in [
+        ['--contagem'], ['--favoritar=demo', '--salvar=${output.path}'],
+      ]) {
+        final result = Process.runSync(Platform.resolvedExecutable,
+            ['run', 'bin/trilhas.dart', source.path, ...options]);
+        check(result.exitCode == 2 && result.stdout == '' &&
+            !result.stderr.toString().contains('PRIVATE_FIXTURE_MARKER'),
+            'titulo com controle visual deve ser recusado sem divulgar dados');
+        check(!output.existsSync() && source.readAsStringSync() == body,
+            'titulo invalido nao cria exportacao nem escreve na origem');
+      }
+    }
+
     // Even a rejected private CLI value or path must not be echoed in logs.
     source.writeAsStringSync(jsonEncode({'trilhas': [], 'favoritas': []}));
     final original = source.readAsStringSync();
@@ -94,7 +118,7 @@ Future<void> main() async {
         !legacy.stderr.toString().contains(marker),
         'CLI legada também não revela número inválido');
 
-    final trail = Trail(id: 'demo', name: 'Trilha 🚲', kilometers: 1,
+    final trail = Trail(id: 'demo', name: 'Trilha 🚲 👩‍💻 مسار', kilometers: 1,
         difficulty: Difficulty.facil, notes: 'Observação 📚\nSegunda linha');
     TrailCatalogStorage.saveNew(output, TrailCatalog([trail]));
     final restored = TrailCatalogStorage.load(output).trails.single;
