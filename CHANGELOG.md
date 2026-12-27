@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Empacotamento recusa arquivos vinculados ou alterados durante a coleta, antes de criar o ZIP.
+
 - Títulos recusam controles de apresentação bidirecional e separadores Unicode, sem remover caracteres válidos nem alterar o catálogo original.
 
 - Consulta e exportação recusam chaves JSON duplicadas, inclusive equivalentes após decodificar escapes, sem expor dados do catálogo.
