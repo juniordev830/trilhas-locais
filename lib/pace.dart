@@ -127,7 +127,7 @@ class TrailTimePlanner {
     if (summaryOnly) return summarizeTrails(entries.map((entry) => entry.trail), catalog.favorites);
     final remaining = entries.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
-    return const JsonEncoder.withIndent('  ').convert(
+    return encodeDetailedReport(
       page.map((entry) => {
         ...entry.toJson(includeNotes: includeNotes),
         if (showTimeBalance)

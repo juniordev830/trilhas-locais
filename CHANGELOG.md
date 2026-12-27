@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Relatórios detalhados do catálogo e do planejador escapam controles de apresentação nas observações, preservando os valores JSON decodificados e a origem.
+
 - Empacotamento recusa arquivos vinculados ou alterados durante a coleta, antes de criar o ZIP.
 
 - Títulos recusam controles de apresentação bidirecional e separadores Unicode, sem remover caracteres válidos nem alterar o catálogo original.
