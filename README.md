@@ -7,7 +7,7 @@ MVP demonstrativo em **Dart 3**, para catalogar percursos cadastrados manualment
 ## Funcionalidades
 
 - Cadastrar percursos no catálogo JSON (ID, nome, distância, dificuldade e observações).
-- Validar nomes, IDs e distâncias positivas e finitas.
+- Validar nomes, IDs e distâncias positivas e finitas. Nomes devem conter pelo menos uma letra, número, símbolo ou sinal de pontuação; espaços, marcas combinantes isoladas e caracteres de formato sozinhos não constituem um título.
 - Filtrar pela faixa de distância informada e por dificuldade (`facil`, `moderada`, `dificil`).
 - Gerenciar favoritos com estado imutável e exportar um catálogo JSON atualizado para **novo arquivo**, sem sobrescrever o original.
 - Buscar trecho do nome ou ID, sem distinguir maiúsculas e acentos.

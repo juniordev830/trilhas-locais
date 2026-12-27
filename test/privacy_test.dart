@@ -55,6 +55,28 @@ Future<void> main() async {
       }
     }
 
+    // Invisible-only titles must not create blank entries or exports.
+    for (final title in ['\u200b', '\u2060\u00ad', '\u0301\ufe0f', ' \u200d ']) {
+      final body = jsonEncode({
+        'trilhas': [{'id': 'demo', 'nome': title, 'distancia_km': 1,
+          'dificuldade': 'facil', 'observacoes': 'PRIVATE_FIXTURE_MARKER'}],
+        'favoritas': [],
+      });
+      source.writeAsStringSync(body);
+      for (final options in [
+        ['--contagem'], ['--minutos=90', '--resumo'],
+        ['--favoritar=demo', '--salvar=${output.path}'],
+      ]) {
+        final result = Process.runSync(Platform.resolvedExecutable,
+            ['run', 'bin/trilhas.dart', source.path, ...options]);
+        check(result.exitCode == 2 && result.stdout == '' &&
+            !result.stderr.toString().contains('PRIVATE_FIXTURE_MARKER'),
+            'titulo sem conteudo visivel recusado sem divulgar dados');
+        check(!output.existsSync() && source.readAsStringSync() == body,
+            'titulo invisivel preserva origem e nao cria exportacao');
+      }
+    }
+
     // Even a rejected private CLI value or path must not be echoed in logs.
     source.writeAsStringSync(jsonEncode({'trilhas': [], 'favoritas': []}));
     final original = source.readAsStringSync();
@@ -184,7 +206,7 @@ Future<void> main() async {
     check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
         jsonDecode(saved.stdout as String).single['id'] == 'demo',
         'gravação solicitada não registra caminho privado no diagnóstico');
-    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, roundtrip Unicode e entradas especiais (POSIX)');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, 12 casos de títulos invisíveis, roundtrip Unicode e entradas especiais (POSIX)');
   } finally {
     directory.deleteSync(recursive: true);
   }
