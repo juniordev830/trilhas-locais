@@ -148,6 +148,36 @@ Future<void> main() async {
         'Unicode válido e notas multilinha preservados');
     check(jsonDecode(output.readAsStringSync())['trilhas'].length == 1,
         'exportação JSON válida');
+    // JSON reports can be displayed directly in a terminal. Preserve the
+    // decoded note exactly while escaping line boundaries and bidi controls.
+    final presentationControls = [0x0000, 0x001b, 0x0085, 0x009f, 0x007f, 0x061c,
+      0x200e, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2066, 0x2069];
+    final note = 'Observação 📚\n' +
+        String.fromCharCodes(presentationControls) + r' literal \u202e';
+    final presentationSource = File('${directory.path}/presentation.json');
+    TrailCatalogStorage.saveNew(presentationSource, TrailCatalog([
+      Trail(id: 'fixture-note', name: 'Fictícia', kilometers: 1,
+          difficulty: Difficulty.facil, notes: note)
+    ]));
+    final presentationOriginal = presentationSource.readAsBytesSync().toString();
+    for (final options in [<String>[], ['--minutos=90']]) {
+      final result = Process.runSync(Platform.resolvedExecutable,
+          ['run', 'bin/trilhas.dart', presentationSource.path, ...options]);
+      check(result.exitCode == 0 && result.stderr == '', 'relatorio de nota valido');
+      final rendered = result.stdout as String;
+      check(presentationControls.every((cp) => !rendered.contains(String.fromCharCode(cp))),
+          'JSON detalhado nao deve emitir controles de apresentacao crus');
+      check(jsonDecode(rendered).single['observacoes'] == note,
+          'JSON preserva nota exata, inclusive escape literal');
+      final withoutNotes = Process.runSync(Platform.resolvedExecutable,
+          ['run', 'bin/trilhas.dart', presentationSource.path,
+           ...options, '--sem-observacoes']);
+      check(withoutNotes.exitCode == 0 &&
+          !jsonDecode(withoutNotes.stdout as String).single.containsKey('observacoes'),
+          'omissao de observacoes permanece compativel');
+    }
+    check(presentationSource.readAsBytesSync().toString() == presentationOriginal,
+        'relatorios preservam arquivo original');
     // CLI summary scans only the filtered set, preserving the source,
     // without serializing names, IDs, distances or notes.
     final summarySource = File('${directory.path}/summary.json');
@@ -206,7 +236,7 @@ Future<void> main() async {
     check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
         jsonDecode(saved.stdout as String).single['id'] == 'demo',
         'gravação solicitada não registra caminho privado no diagnóstico');
-    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, 12 casos de títulos invisíveis, roundtrip Unicode e entradas especiais (POSIX)');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, 12 casos de títulos invisíveis, 4 casos de apresentação segura de notas, roundtrip Unicode e entradas especiais (POSIX)');
   } finally {
     directory.deleteSync(recursive: true);
   }

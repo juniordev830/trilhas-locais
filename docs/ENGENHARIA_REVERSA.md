@@ -8,6 +8,10 @@ caminhos locais; os relatórios JSON solicitados mantêm os campos previstos.
 Catálogo e planejador compartilham validação dos parâmetros de relatório
 e agregação por dificuldade e favoritos; filtros são aplicados antes de
 contar, sem detalhes individuais ou alteração do arquivo.
+`encodeDetailedReport` compartilha a proteção de apresentação do JSON
+detalhado: controles DEL/C1, separadores e controles de direção são
+escapados mantendo os valores decodificados. Não altera a persistência nem
+substitui a proteção visual de um consumidor que decodifique os dados.
 
 **Tecnologias identificadas** · Dart.
 
@@ -20,7 +24,7 @@ contar, sem detalhes individuais ou alteração do arquivo.
 | [bin/main.dart](../bin/main.dart) | Ponto de leitura para entrada ou composição | `check`, `runTests`, `main` |
 | [bin/trilhas.dart](../bin/trilhas.dart) | Implementação | `main` |
 | [lib/pace.dart](../lib/pace.dart) | Implementação | `TrailEstimate`, `TrailTimePlanner`, `estimateMinutes`, `plan`, `report` |
-| [lib/persistent_trails.dart](../lib/persistent_trails.dart) | Implementação | `Difficulty`, `Trail`, `TrailCatalog`, `validateReportOptions`, `summarizeTrails` |
+| [lib/persistent_trails.dart](../lib/persistent_trails.dart) | Implementação | `Difficulty`, `Trail`, `TrailCatalog`, `validateReportOptions`, `summarizeTrails`, `encodeDetailedReport` |
 | [lib/storage.dart](../lib/storage.dart) | Implementação | `TrailCatalogStorage`, `saveNew`, `load`, `encode` |
 | [lib/trails.dart](../lib/trails.dart) | Implementação | `Trail`, `TrailCatalog`, `add`, `favorite` |
 

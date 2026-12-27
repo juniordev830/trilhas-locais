@@ -25,7 +25,7 @@ flowchart TD
             cli("Argumentos, diagnóstico sem valores privados e saída JSON<br/>bin/trilhas.dart")
         end
         subgraph domain["Catálogo e planejamento"]
-            catalog("Validação de títulos, consulta, favoritos e resumo agregado<br/>lib/persistent_trails.dart")
+            catalog("Validação, favoritos, resumo e JSON de apresentação<br/>lib/persistent_trails.dart")
             time("Estimativa de duração<br/>lib/pace.dart")
             time -->|"reusa filtros"| catalog
         end
@@ -237,6 +237,13 @@ linha/parágrafo e controles explícitos de direção bidirecional, evitando que
 o texto simule outras linhas ou reordene visualmente o relatório. Letras de
 idiomas com escrita da direita para a esquerda, emojis válidos (inclusive
 sequências com ZWJ) e observações multilinha permanecem compatíveis.
+Nos relatórios JSON detalhados do catálogo e do planejador, controles DEL/C1,
+separadores de linha/parágrafo e controles explícitos de direção bidirecional
+nas observações são representados por escapes Unicode. Isso protege a
+visualização direta do JSON, sem alterar o valor decodificado, emojis,
+acentuação, escapes literais ou o arquivo de entrada. O consumidor que
+decodificar as observações para exibição deverá aplicar sua própria proteção
+visual; o relatório não anonimiza nem sanitiza o valor decodificado.
 A entrada deve ser um arquivo regular; diretórios, links simbólicos finais
 e FIFOs são recusados antes de abrir o catálogo. Essa verificação não é
 proteção contra troca simultânea do caminho: use diretórios confiáveis.

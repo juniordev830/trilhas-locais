@@ -129,6 +129,17 @@ String summarizeTrails(Iterable<Trail> trails, Set<String> favorites) {
   });
 }
 
+/// Escape presentation controls in detailed JSON without changing decoded
+/// values. JSON's default encoder already escapes ASCII C0 controls, but
+/// leaves DEL, C1, Unicode line separators and bidi controls in string values.
+String encodeDetailedReport(List<Map<String, Object>> rows) {
+  final json = const JsonEncoder.withIndent('  ').convert(rows);
+  return json.replaceAllMapped(
+    RegExp(r'[\x7F-\x9F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]'),
+    (match) => r'\u' + match.group(0)!.codeUnitAt(0).toRadixString(16).padLeft(4, '0'),
+  );
+}
+
 class TrailCatalog {
   final List<Trail> trails;
   final Set<String> favorites;
@@ -226,7 +237,7 @@ class TrailCatalog {
     if (summaryOnly) return summarizeTrails(results, favorites);
     final remaining = results.skip(offset);
     final page = limit == null ? remaining : remaining.take(limit);
-    return const JsonEncoder.withIndent('  ').convert(
+    return encodeDetailedReport(
       page.map((trail) =>
         trail.toJson(favorite: favorites.contains(trail.id), includeNotes: includeNotes)).toList()
     );
