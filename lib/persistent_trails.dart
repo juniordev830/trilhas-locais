@@ -45,7 +45,7 @@ class Trail {
       throw ArgumentError('ID da trilha invalido');
     }
     if (name.trim().isEmpty || name.length > 120 ||
-        RegExp(r'[\x00-\x1F\x7F]').hasMatch(name)) {
+        RegExp(r'[\x00-\x1F\x7F-\x9F\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]').hasMatch(name)) {
       throw ArgumentError('Nome invalido');
     }
     if (!kilometers.isFinite || kilometers <= 0 || kilometers > 500) {

@@ -25,7 +25,7 @@ flowchart TD
             cli("Argumentos, diagnóstico sem valores privados e saída JSON<br/>bin/trilhas.dart")
         end
         subgraph domain["Catálogo e planejamento"]
-            catalog("Consulta, favoritos e resumo agregado<br/>lib/persistent_trails.dart")
+            catalog("Validação de títulos, consulta, favoritos e resumo agregado<br/>lib/persistent_trails.dart")
             time("Estimativa de duração<br/>lib/pace.dart")
             time -->|"reusa filtros"| catalog
         end
@@ -229,7 +229,11 @@ exportação não imprime o caminho. O relatório JSON solicitado continua
 contendo os campos permitidos pelos filtros: nenhuma anonimização automática
 de nomes e IDs é feita. Nomes e
 observações recusam pares substitutos Unicode incompletos, mesmo em escapes
-JSON. Emojis válidos e observações multilinha permanecem compatíveis.
+JSON. Títulos (nomes) também recusam controles C0/C1, DEL, separadores de
+linha/parágrafo e controles explícitos de direção bidirecional, evitando que
+o texto simule outras linhas ou reordene visualmente o relatório. Letras de
+idiomas com escrita da direita para a esquerda, emojis válidos (inclusive
+sequências com ZWJ) e observações multilinha permanecem compatíveis.
 A entrada deve ser um arquivo regular; diretórios, links simbólicos finais
 e FIFOs são recusados antes de abrir o catálogo. Essa verificação não é
 proteção contra troca simultânea do caminho: use diretórios confiáveis.
