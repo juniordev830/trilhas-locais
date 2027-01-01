@@ -26,22 +26,22 @@ flowchart TD
         end
         subgraph domain["Catálogo e planejamento"]
             catalog("Validação, favoritos, resumo e JSON de apresentação<br/>lib/persistent_trails.dart")
-            time("Estimativa de duração<br/>lib/pace.dart")
+            time("Estimativa, faixa e resumos de duração<br/>lib/pace.dart")
             time -->|"reusa filtros"| catalog
         end
         subgraph data["Arquivos locais"]
             io("Leitura de arquivo regular, JSON inequívoco e gravação<br/>lib/storage.dart")
             source("Catálogo de exemplo<br/>examples/trilhas.json")
-            export("Novo arquivo com favoritos<br/>Destino de --salvar")
+            export("Novo arquivo com favoritos<br/>Destino de --salvar · modo 0600 Linux/macOS")
             pack("Fontes permitidas · leitura verificada<br/>tools/package_source.py")
             zip("ZIP reproduzível")
-            pack -->|"valida e coleta"| zip
+            pack -->|"reconfere fontes; ZIP temporário validado e publicação exclusiva"| zip
             io -->|"lê"| source
             io -.->|"grava se formato conhecido"| export
         end
         cli -->|"carrega ou salva"| io
         cli -->|"consulta ou altera favorito"| catalog
-        cli -->|"estima dentro do tempo"| time
+        cli -->|"filtra duração mínima e orçamento"| time
         io -->|"restaura catálogo"| catalog
     end
 
@@ -180,6 +180,7 @@ nos registros, em vez de criar uma cópia que descarte esses dados. A recusa
 não expõe nomes dos campos nem conteúdo. A biblioteca oferece a mesma
 proteção com `TrailCatalogStorage.load(arquivo, rejectUnknownFields: true)`
 antes de alterar e salvar. Não use catálogos pessoais como exemplos versionados no Git.
+Em Linux e macOS, a exportação exige o comando `chmod` disponível em um PATH confiável e, antes de escrever os dados, verifica o modo privado 0600 do arquivo exclusivo vazio. Se não puder restringir as permissões, a exportação falha sem publicar o catálogo. No Windows, configure ACLs privadas. A saída permanece em texto claro; use diretórios confiáveis, sem alterações concorrentes externas.
 
 A implementação persistente está isolada em `lib/persistent_trails.dart`, `lib/storage.dart` e `lib/pace.dart`; o núcleo legado de `lib/trails.dart` permanece compatível. Os testes do projeto podem ser executados com:
 
@@ -197,6 +198,16 @@ O catálogo persistente aceita até 10.000 trilhas e distâncias máximas de con
 Quais entradas deveriam alterar a previsão de duração, mantendo o percurso original? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+### Filtrar por duração mínima da caminhada
+
+`--min-caminhada=45` exige `--minutos`; aceita um inteiro entre zero e o orçamento restante após a pausa. O limite é inclusivo e aplicado à estimativa arredondada (inclusive ida e volta), antes de ordenar, paginar e calcular totais. Não altera o catálogo. Por exemplo:
+
+```sh
+dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --pausa=15 --min-caminhada=45
+```
+
+O resultado não constitui avaliação de aptidão, terreno ou segurança.
 
 ### Reservar tempo para pausas
 
@@ -262,10 +273,15 @@ python3 tools/verify_source.py
 O ZIP inclui apenas fontes, testes, exemplos fictícios e documentação.
 Antes de criar o ZIP, o empacotador recusa arquivos não regulares, links
 físicos múltiplos, links simbólicos, fontes acima de 2 MiB (inclusive se
-crescerem durante a leitura) e alterações detectadas durante a leitura.
+crescerem durante a leitura) e alterações detectadas durante a leitura e
+montagem. O ZIP temporário privado é verificado por CRC e lista de membros,
+sincronizado e publicado por link físico exclusivo; falhas não deixam um ZIP
+parcial no destino, nem substituem um pacote preexistente. O filesystem de
+destino precisa suportar links físicos.
 A comparação de identidade e metadados não garante snapshot atômico; use
 checkout e diretório de destino confiáveis.
-A verificação compara dois arquivos e executa análise, suítes e CLI após
+A verificação compara três arquivos, inclusive o reconstruído após extração,
+executa regressões do empacotador, análise, suítes e CLI após
 extração isolada, sem dependências de terceiros. Não sobrescreve arquivo
 de pacote existente. Para retornar à versão anterior, reconstrua o commit
 anterior em pasta separada, preservando o catálogo original.
@@ -290,3 +306,26 @@ integral do arquivo, não representa SLA nem desempenho em celular.
 A consulta valida a entrada, filtra e ordena os registros antes de contar;
 o custo cresce com o catálogo e a ordenação. O limite permanece 1 MiB e
 10.000 trilhas. Nenhuma rota real ou serviço externo foi utilizado.
+
+### Resumo das durações estimadas
+
+`dart run bin/trilhas.dart examples/trilhas.json --minutos=90 --pausa=15 --resumo-tempo`
+
+O relatório agrega apenas alternativas que passam por todos os filtros: total,
+menor e maior duração estimada em minutos (null quando vazio). Não expõe
+títulos, observações ou IDs, nem altera o catálogo. Não representa soma
+de percursos, itinerário, avaliação de segurança ou anonimização.
+Exige orçamento de tempo; não combina com outras agregações, paginação,
+saldo, ordenação explícita ou gravação.
+
+### Distribuição por faixas de duração
+
+`dart run bin/trilhas.dart examples/trilhas.json --minutos=120 --resumo-faixas-tempo`
+
+Retorna JSON agregado com `total`, `ate_30_min`, `de_31_a_60_min`,
+`de_61_a_120_min` e `acima_120_min`. Cada alternativa elegível integra
+uma única faixa pela duração estimada arredondada para cima; as contagens
+somam o total. Um conjunto vazio retorna zeros. Os filtros, ritmo, pausa e
+ida e volta são aplicados antes da contagem. Não lista trilhas, não modifica
+o catálogo e não representa um itinerário ou avaliação de segurança.
+As restrições de combinação são as mesmas de `--resumo-tempo`.

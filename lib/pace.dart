@@ -45,6 +45,7 @@ class TrailTimePlanner {
     TrailCatalog catalog, {
     required int availableMinutes,
     int reserveMinutes = 0,
+    int minimumWalkingMinutes = 0,
     bool roundTrip = false,
     bool longestFirst = false,
     double speedKmH = 4,
@@ -64,6 +65,9 @@ class TrailTimePlanner {
       throw ArgumentError('Pausa deve estar entre zero e o tempo disponivel');
     }
     final walkingMinutes = availableMinutes - reserveMinutes;
+    if (minimumWalkingMinutes < 0 || minimumWalkingMinutes > walkingMinutes) {
+      throw ArgumentError('Tempo mínimo deve estar entre zero e o orçamento após a pausa');
+    }
     final estimated = catalog.find(
       minKilometers: minKilometers,
       maxKilometers: maxKilometers,
@@ -75,7 +79,8 @@ class TrailTimePlanner {
       estimatedMinutes: estimateMinutes(trail.kilometers,
           speedKmH: speedKmH, roundTrip: roundTrip),
       favorite: catalog.favorites.contains(trail.id),
-    )).where((entry) => entry.estimatedMinutes <= walkingMinutes).toList();
+    )).where((entry) => entry.estimatedMinutes >= minimumWalkingMinutes &&
+        entry.estimatedMinutes <= walkingMinutes).toList();
 
     estimated.sort((a, b) {
       final byTime = longestFirst
@@ -90,6 +95,7 @@ class TrailTimePlanner {
     TrailCatalog catalog, {
     required int availableMinutes,
     int reserveMinutes = 0,
+    int minimumWalkingMinutes = 0,
     bool roundTrip = false,
     bool showTimeBalance = false,
     bool longestFirst = false,
@@ -101,19 +107,25 @@ class TrailTimePlanner {
     String? search,
     bool countOnly = false,
     bool summaryOnly = false,
+    bool timeSummaryOnly = false,
+    bool timeBandsOnly = false,
     bool includeNotes = true,
     int offset = 0,
     int? limit,
   }) {
-    validateReportOptions(countOnly: countOnly, summaryOnly: summaryOnly,
+    if ([countOnly, summaryOnly, timeSummaryOnly, timeBandsOnly].where((v) => v).length > 1) {
+      throw ArgumentError('Escolha apenas um tipo de resumo');
+    }
+    validateReportOptions(countOnly: countOnly, summaryOnly: summaryOnly || timeSummaryOnly || timeBandsOnly,
         offset: offset, limit: limit);
-    if ((countOnly || summaryOnly) && (showTimeBalance || longestFirst)) {
+    if ((countOnly || summaryOnly || timeSummaryOnly || timeBandsOnly) && (showTimeBalance || longestFirst)) {
       throw ArgumentError('Consulta agregada nao aceita saldo ou ordenacao de tempo');
     }
     final entries = plan(
       catalog,
       availableMinutes: availableMinutes,
       reserveMinutes: reserveMinutes,
+      minimumWalkingMinutes: minimumWalkingMinutes,
       roundTrip: roundTrip,
       longestFirst: longestFirst,
       speedKmH: speedKmH,
@@ -123,6 +135,28 @@ class TrailTimePlanner {
       favoritesOnly: favoritesOnly,
       search: search,
     );
+    if (timeBandsOnly) {
+      final counts = [0, 0, 0, 0];
+      for (final entry in entries) {
+        final minutes = entry.estimatedMinutes;
+        counts[minutes <= 30 ? 0 : minutes <= 60 ? 1 : minutes <= 120 ? 2 : 3]++;
+      }
+      return jsonEncode({
+        'total': entries.length,
+        'ate_30_min': counts[0],
+        'de_31_a_60_min': counts[1],
+        'de_61_a_120_min': counts[2],
+        'acima_120_min': counts[3],
+      });
+    }
+    if (timeSummaryOnly) {
+      // Aggregate alternative estimates, not a combined itinerary.
+      return jsonEncode({
+        'total': entries.length,
+        'minimo_min': entries.isEmpty ? null : entries.first.estimatedMinutes,
+        'maximo_min': entries.isEmpty ? null : entries.last.estimatedMinutes,
+      });
+    }
     if (countOnly) return jsonEncode({'total': entries.length});
     if (summaryOnly) return summarizeTrails(entries.map((entry) => entry.trail), catalog.favorites);
     final remaining = entries.skip(offset);

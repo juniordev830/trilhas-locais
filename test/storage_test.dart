@@ -79,6 +79,22 @@ void main() {
     TrailCatalogStorage.saveNew(output, updated);
     check(source.readAsStringSync() == original,
         'exportacao nao modifica catalogo original');
+    if (Platform.isLinux || Platform.isMacOS) {
+      check(output.statSync().mode & 0x1ff == 0x180,
+          'exportacao publica arquivo com permissoes privadas');
+      final blocked = File('${directory.path}/sem-chmod.json');
+      final failed = Process.runSync(
+        Platform.resolvedExecutable,
+        ['run', 'bin/trilhas.dart', source.path,
+         '--favoritar=media', '--salvar=${blocked.path}'],
+        environment: {'PATH': '${directory.path}/ferramentas-inexistentes'},
+      );
+      check(failed.exitCode == 2 && failed.stdout == '' &&
+          !failed.stderr.toString().contains(directory.path) &&
+          !blocked.existsSync() && source.readAsStringSync() == original,
+          'falha ao restringir permissoes nao publica catalogo nem caminhos');
+    }
+
     final reloaded = TrailCatalogStorage.load(output);
     check(reloaded.favorites.containsAll(['curta', 'media']),
         'favoritos salvos e carregados novamente');

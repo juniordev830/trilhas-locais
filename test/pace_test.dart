@@ -113,6 +113,21 @@ void main() {
   check(TrailTimePlanner.estimateMinutes(500, speedKmH: 12, roundTrip: true)
       == 5000, 'valida 500 km cadastrados, nao a distancia dobrada');
   invalid(() => TrailTimePlanner.estimateMinutes(500.01, roundTrip: true));
+  final range = TrailTimePlanner.plan(source, availableMinutes: 90,
+      reserveMinutes: 15, minimumWalkingMinutes: 75);
+  check(range.single.trail.id == 'media', 'limites mínimo e máximo inclusivos');
+  check(TrailTimePlanner.plan(source, availableMinutes: 90,
+      minimumWalkingMinutes: 76).isEmpty, 'nenhuma duração dentro da faixa');
+  check(TrailTimePlanner.plan(source, availableMinutes: 90,
+      minimumWalkingMinutes: 60, roundTrip: true).single.trail.id == 'curta',
+      'mínimo considera duração de ida e volta');
+  final rangeCount = jsonDecode(TrailTimePlanner.report(source,
+      availableMinutes: 90, minimumWalkingMinutes: 60, countOnly: true)) as Map;
+  check(rangeCount['total'] == 1, 'agrega após aplicar limite mínimo');
+  invalid(() => TrailTimePlanner.plan(source, availableMinutes: 90,
+      minimumWalkingMinutes: -1));
+  invalid(() => TrailTimePlanner.plan(source, availableMinutes: 90,
+      reserveMinutes: 20, minimumWalkingMinutes: 71));
   final aggregate = jsonDecode(TrailTimePlanner.report(marked, availableMinutes: 90,
       reserveMinutes: 15, summaryOnly: true)) as Map;
   check(aggregate['total'] == 2 && aggregate['favoritas'] == 1 &&
@@ -123,5 +138,17 @@ void main() {
   invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, limit: 0));
   invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, countOnly: true, offset: 1));
   invalid(() => TrailTimePlanner.report(source, availableMinutes: 90, limit: 1001));
+  final bandCatalog = TrailCatalog([for (final minutes in [30, 31, 60, 61, 120, 121])
+    Trail(id: 'band-$minutes', name: 'Fictícia $minutes',
+          kilometers: minutes / 15, difficulty: Difficulty.facil)]);
+  final bandReport = jsonDecode(TrailTimePlanner.report(bandCatalog,
+      availableMinutes: 121, timeBandsOnly: true)) as Map;
+  check(bandReport['total'] == 6 && bandReport['ate_30_min'] == 1 &&
+      bandReport['de_31_a_60_min'] == 2 && bandReport['de_61_a_120_min'] == 2 &&
+      bandReport['acima_120_min'] == 1, 'faixas incluem fronteiras sem sobreposição');
+  invalid(() => TrailTimePlanner.report(bandCatalog, availableMinutes: 121,
+      timeBandsOnly: true, summaryOnly: true));
+  invalid(() => TrailTimePlanner.report(bandCatalog, availableMinutes: 121,
+      timeBandsOnly: true, longestFirst: true));
   print('PASS: time budget, speed, filters, favorites, immutable output, argument validation');
 }

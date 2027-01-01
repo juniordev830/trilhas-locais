@@ -203,6 +203,47 @@ Future<void> main() async {
     final planned = summaryRun(['--resumo', '--minutos=90', '--pausa=20']);
     check(planned.exitCode == 0 && jsonDecode(planned.stdout as String)['total'] == 1,
         'resumo aplica filtro aritmético de tempo e pausa');
+    final times = summaryRun(['--minutos=90', '--pausa=15', '--resumo-tempo']);
+    check(times.exitCode == 0 && times.stderr == '' &&
+        jsonEncode(jsonDecode(times.stdout as String)) ==
+          '{"total":2,"minimo_min":30,"maximo_min":75}',
+        'resumo de duração após pausa, sem identificação');
+    final none = summaryRun(['--minutos=90', '--pausa=90', '--resumo-tempo']);
+    check(none.exitCode == 0 && jsonEncode(jsonDecode(none.stdout as String)) ==
+        '{"total":0,"minimo_min":null,"maximo_min":null}',
+        'resumo vazio sem duração inventada');
+    for (final options in [
+      ['--resumo-tempo'], ['--minutos=90', '--resumo-tempo', '--contagem'],
+      ['--minutos=90', '--resumo-tempo', '--limit=1'],
+      ['--minutos=90', '--resumo-tempo', '--saldo-tempo'],
+    ]) {
+      final invalid = summaryRun(options);
+      check(invalid.exitCode == 2 && invalid.stdout == '',
+          'resumo de duração recusa combinação incompatível');
+    }
+    final bands = summaryRun(['--minutos=120', '--resumo-faixas-tempo']);
+    check(bands.exitCode == 0 && bands.stderr == '' &&
+        jsonEncode(jsonDecode(bands.stdout as String)) ==
+          '{"total":3,"ate_30_min":1,"de_31_a_60_min":0,"de_61_a_120_min":2,"acima_120_min":0}',
+        'faixas de tempo exclusivas e inclusivas');
+    final filteredBands = summaryRun(['--minutos=90', '--pausa=15', '--resumo-faixas-tempo']);
+    check(filteredBands.exitCode == 0 &&
+        jsonDecode(filteredBands.stdout as String)['total'] == 2 &&
+        !filteredBands.stdout.toString().contains(marker),
+        'faixas respeitam filtros e não identificam trilhas');
+    final emptyBands = summaryRun(['--minutos=90', '--pausa=90', '--resumo-faixas-tempo']);
+    check(emptyBands.exitCode == 0 &&
+        jsonDecode(emptyBands.stdout as String).values.every((v) => v == 0),
+        'faixas vazias retornam zeros');
+    for (final options in [
+      ['--resumo-faixas-tempo'], ['--minutos=90', '--resumo-faixas-tempo', '--resumo-tempo'],
+      ['--minutos=90', '--resumo-faixas-tempo', '--limit=1'],
+      ['--minutos=90', '--resumo-faixas-tempo', '--favoritar=fixture-b', '--salvar=${directory.path}/forbidden.json'],
+    ]) {
+      final invalid = summaryRun(options);
+      check(invalid.exitCode == 2 && invalid.stdout == '',
+          'faixas recusam combinação incompatível');
+    }
     final nonFavorites = summaryRun(['--resumo', '--nao-favoritas']);
     check(nonFavorites.exitCode == 0 && jsonDecode(nonFavorites.stdout as String)['favoritas'] == 0 &&
         jsonDecode(nonFavorites.stdout as String)['total'] == 1, 'resumo não favoritas');
@@ -236,7 +277,7 @@ Future<void> main() async {
     check(saved.exitCode == 0 && !saved.stderr.toString().contains(marker) &&
         jsonDecode(saved.stdout as String).single['id'] == 'demo',
         'gravação solicitada não registra caminho privado no diagnóstico');
-    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 10 cenários de resumo, 12 casos de títulos invisíveis, 4 casos de apresentação segura de notas, roundtrip Unicode e entradas especiais (POSIX)');
+    print('PASS: 3 entradas inválidas, 11 cenários CLI de privacidade, 16 cenários de resumo, 12 casos de títulos invisíveis, 4 casos de apresentação segura de notas, roundtrip Unicode e entradas especiais (POSIX)');
   } finally {
     directory.deleteSync(recursive: true);
   }

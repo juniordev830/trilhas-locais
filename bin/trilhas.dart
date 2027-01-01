@@ -30,8 +30,8 @@ void main(List<String> args) {
     const usage =
         'Uso: dart run bin/trilhas.dart catalogo.json '
         '[--min=2] [--max=5] [--dificuldade=facil] [--favoritas|--nao-favoritas] [--busca=termo] '
-        '[--minutos=90] [--ritmo=4] [--pausa=20] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
-        '[--offset=0] [--limit=100] [--contagem|--resumo] [--sem-observacoes] '
+        '[--minutos=90] [--ritmo=4] [--pausa=20] [--min-caminhada=30] [--ida-e-volta] [--saldo-tempo] [--mais-longas-primeiro] '
+        '[--offset=0] [--limit=100] [--contagem|--resumo|--resumo-tempo|--resumo-faixas-tempo] [--sem-observacoes] '
         '[--favoritar=id | --desfavoritar=id] [--salvar=novo.json]';
     if (args.length == 1 && (args.single == '--help' || args.single == '-h')) {
       stdout.writeln(usage);
@@ -47,6 +47,7 @@ void main(List<String> args) {
     int? availableMinutes;
     double? speedKmH;
     int? reserveMinutes;
+    int? minimumWalkingMinutes;
     bool roundTrip = false;
     bool showTimeBalance = false;
     bool longestFirst = false;
@@ -56,6 +57,8 @@ void main(List<String> args) {
     String? search;
     bool countOnly = false;
     bool summaryOnly = false;
+    bool timeSummaryOnly = false;
+    bool timeBandsOnly = false;
     bool includeNotes = true;
     int? offset;
     int? limit;
@@ -85,6 +88,10 @@ void main(List<String> args) {
         countOnly = true;
       } else if (arg == '--resumo') {
         summaryOnly = true;
+      } else if (arg == '--resumo-tempo') {
+        timeSummaryOnly = true;
+      } else if (arg == '--resumo-faixas-tempo') {
+        timeBandsOnly = true;
       } else if (arg == '--sem-observacoes') {
         includeNotes = false;
       } else if (arg == '--favoritas') {
@@ -95,6 +102,8 @@ void main(List<String> args) {
         availableMinutes = parseInteger(arg, '--minutos');
       } else if (arg.startsWith('--pausa=')) {
         reserveMinutes = parseInteger(arg, '--pausa');
+      } else if (arg.startsWith('--min-caminhada=')) {
+        minimumWalkingMinutes = parsePageNumber(arg, '--min-caminhada', 0, 720);
       } else if (arg == '--ida-e-volta') {
         roundTrip = true;
       } else if (arg == '--mais-longas-primeiro') {
@@ -117,10 +126,13 @@ void main(List<String> args) {
       }
     }
 
-    if (countOnly && summaryOnly) {
-      throw FormatException('Escolha --contagem ou --resumo');
+    if ([countOnly, summaryOnly, timeSummaryOnly, timeBandsOnly].where((v) => v).length > 1) {
+      throw FormatException('Escolha apenas um tipo de resumo ou contagem');
     }
-    final aggregateOnly = countOnly || summaryOnly;
+    if ((timeSummaryOnly || timeBandsOnly) && availableMinutes == null) {
+      throw FormatException('Resumo de tempo exige --minutos');
+    }
+    final aggregateOnly = countOnly || summaryOnly || timeSummaryOnly || timeBandsOnly;
     if (longestFirst && (availableMinutes == null || aggregateOnly)) {
       throw FormatException('--mais-longas-primeiro exige --minutos e uma consulta detalhada');
     }
@@ -129,6 +141,9 @@ void main(List<String> args) {
     }
     if (reserveMinutes != null && availableMinutes == null) {
       throw FormatException('--pausa exige --minutos');
+    }
+    if (minimumWalkingMinutes != null && availableMinutes == null) {
+      throw FormatException('--min-caminhada exige --minutos');
     }
     if (roundTrip && availableMinutes == null) {
       throw FormatException('--ida-e-volta exige --minutos');
@@ -148,7 +163,7 @@ void main(List<String> args) {
     }
     if (aggregateOnly && (offset != null || limit != null || showTimeBalance ||
         changingFavorite || destination != null)) {
-      throw FormatException('${countOnly ? '--contagem' : '--resumo'} não aceita paginação, saldo de tempo ou alterações de favoritos');
+      throw FormatException('${countOnly ? '--contagem' : timeSummaryOnly ? '--resumo-tempo' : timeBandsOnly ? '--resumo-faixas-tempo' : '--resumo'} não aceita paginação, saldo de tempo ou alterações de favoritos');
     }
     if ((offset != null || limit != null) && (changingFavorite || destination != null)) {
       throw FormatException('Paginação não pode ser combinada com alterar ou salvar favoritos');
@@ -187,6 +202,9 @@ void main(List<String> args) {
             catalog,
             availableMinutes: availableMinutes,
             reserveMinutes: reserveMinutes ?? 0,
+            minimumWalkingMinutes: minimumWalkingMinutes ?? 0,
+            timeSummaryOnly: timeSummaryOnly,
+            timeBandsOnly: timeBandsOnly,
             roundTrip: roundTrip,
             showTimeBalance: showTimeBalance,
             longestFirst: longestFirst,

@@ -3,18 +3,19 @@ import argparse
 import os
 import stat
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    ".github/workflows/ci.yml", "README.md", "CHANGELOG.md", "pubspec.yaml",
+    ".github/workflows/ci.yml", ".gitignore", "README.md", "CHANGELOG.md", "pubspec.yaml",
     "bin/main.dart", "bin/trilhas.dart", "lib/pace.dart",
     "lib/persistent_trails.dart", "lib/storage.dart", "lib/trails.dart",
     "docs/ENGENHARIA_REVERSA.md", "docs/PRIMEIRO_INCREMENTO.md",
     "docs/SPEC-IDA-E-VOLTA.md", "docs/SPEC-TEMPO-DE-PAUSA.md",
     "examples/trilhas.json", "test/catalog_test.dart", "test/pace_test.dart",
     "test/storage_test.dart", "test/privacy_test.dart",
-    "tools/package_source.py", "tools/verify_source.py",
+    "tools/package_source.py", "tools/verify_source.py", "tools/test_package_source.py",
 )
 
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
@@ -61,18 +62,51 @@ def read_source(path: Path) -> bytes:
         return data
 
 
+def source_identity(path: Path):
+    if path.resolve() != path:
+        raise ValueError("source must be a regular unlinked file")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError("source must be a regular unlinked file")
+    return fingerprint(info)
+
+
+def verify_assets(identities):
+    for path, identity in identities.items():
+        if source_identity(path) != identity:
+            raise ValueError("source changed during archive assembly")
+
+
 def build(output: Path) -> None:
+    identities = {ROOT / name: source_identity(ROOT / name) for name in FILES}
     assets = []
     for name in sorted(FILES):
         path = ROOT / name
         assets.append((name, read_source(path)))
+    verify_assets(identities)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(output, "x", compression=ZIP_STORED) as archive:
-        for name, data in assets:
-            member = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
-            member.create_system = 3
-            member.external_attr = 0o100644 << 16
-            archive.writestr(member, data)
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=output.parent, prefix=".source-",
+                                suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            with ZipFile(stream, "w", compression=ZIP_STORED) as archive:
+                for name, data in assets:
+                    member = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                    member.create_system = 3
+                    member.external_attr = 0o100644 << 16
+                    archive.writestr(member, data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        with ZipFile(temporary) as archive:
+            if archive.namelist() != sorted(FILES) or archive.testzip() is not None:
+                raise ValueError("invalid staged source archive")
+        verify_assets(identities)
+        # Exclusive publication: an existing or concurrent destination wins.
+        os.link(temporary, output)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

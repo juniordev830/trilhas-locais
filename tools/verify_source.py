@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import sys
 from unittest.mock import patch
 from pathlib import Path
 from subprocess import check_output, run
@@ -9,6 +10,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from package_source import FILES, MAX_SOURCE_BYTES, build
+
+run([sys.executable, str(Path(__file__).with_name("test_package_source.py"))], check=True)
 
 with TemporaryDirectory() as directory:
     root = Path(directory)
@@ -113,6 +116,10 @@ with TemporaryDirectory() as directory:
         if archive.testzip() is not None or archive.namelist() != sorted(FILES):
             raise RuntimeError("invalid source archive")
         archive.extractall(extracted)
+    run([sys.executable, "tools/test_package_source.py"], cwd=extracted, check=True)
+    rebuilt = root / "rebuilt.zip"
+    run([sys.executable, "tools/package_source.py", "--output", str(rebuilt)], cwd=extracted, check=True)
+    assert rebuilt.read_bytes() == data
     def dart(*args):
         run(["dart", *args], cwd=extracted, check=True)
     dart("pub", "get", "--offline")
@@ -124,4 +131,25 @@ with TemporaryDirectory() as directory:
                            "--max=5", "--contagem"], cwd=extracted, text=True)
     if json.loads(result) != {"total": 2}:
         raise RuntimeError("unexpected example count")
+    # Duration floor is applied before aggregation, and never changes input.
+    source = extracted / "examples/trilhas.json"
+    original = source.read_bytes()
+    def range_cli(*args):
+        return run(["dart", "run", "bin/trilhas.dart", str(source), *args],
+                   cwd=extracted, capture_output=True, text=True, check=False)
+    result = range_cli("--minutos=90", "--pausa=15", "--min-caminhada=48")
+    assert result.returncode == 0 and [row["id"] for row in json.loads(result.stdout)] == ["trilha-01"]
+    result = range_cli("--minutos=90", "--pausa=15", "--min-caminhada=48", "--contagem")
+    assert result.returncode == 0 and json.loads(result.stdout) == {"total": 1}
+    for args in (("--min-caminhada=45",),
+                 ("--minutos=90", "--pausa=15", "--min-caminhada=76"),
+                 ("--minutos=90", "--min-caminhada=-1"),
+                 ("--minutos=90", "--min-caminhada=45", "--min-caminhada=50")):
+        result = range_cli(*args)
+        assert result.returncode == 2 and not result.stdout, result
+    bands = range_cli("--minutos=90", "--pausa=15", "--resumo-faixas-tempo")
+    assert bands.returncode == 0 and json.loads(bands.stdout) == {
+        "total": 2, "ate_30_min": 0, "de_31_a_60_min": 2,
+        "de_61_a_120_min": 0, "acima_120_min": 0}
+    assert source.read_bytes() == original
     print(f"Source ZIP: {len(data)} bytes SHA-256 {sha256(data).hexdigest()}")
