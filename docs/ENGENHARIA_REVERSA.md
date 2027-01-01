@@ -49,3 +49,7 @@ Arquivos para começar a leitura dos cenários de teste: [test/catalog_test.dart
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml).
 
 [Voltar ao README](../README.md).
+
+O modo `--resumo-tempo` de planejamento retorna o total e as durações estimadas mínima e máxima das alternativas filtradas, sem detalhes individuais. Em conjunto vazio, os limites são nulos. O cálculo não é uma avaliação de segurança de rota.
+
+O modo `--resumo-faixas-tempo` usa as mesmas alternativas filtradas para contabilizar quatro faixas de duração exclusivas (até 30, 31–60, 61–120 e acima de 120 minutos), sem dados individuais. Não altera o catálogo.

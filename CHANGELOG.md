@@ -2,6 +2,14 @@
 
 ## Não lançado
 
+- Distribuição agregada de alternativas por faixas de duração estimada, com filtros e sem mutação.
+
+- Consulta agregada de duração estimada com --resumo-tempo, sem alterar o catálogo.
+
+- Empacotamento reconfere todas as fontes antes de publicar, valida o ZIP temporário e preserva o destino durante falhas ou concorrência.
+
+- Planejador aceita duração mínima da caminhada após reservar pausas, com filtros inclusivos e consultas agregadas.
+
 - Relatórios detalhados do catálogo e do planejador escapam controles de apresentação nas observações, preservando os valores JSON decodificados e a origem.
 
 - Empacotamento recusa arquivos vinculados ou alterados durante a coleta, antes de criar o ZIP.

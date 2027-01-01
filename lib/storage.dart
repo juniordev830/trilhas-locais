@@ -154,6 +154,20 @@ class TrailCatalogStorage {
     }
     destination.createSync(exclusive: true);
     try {
+      // The exclusive creation reserves an empty file. Restrict permissions
+      // before writing any catalog content, including personal observations.
+      if (Platform.isLinux || Platform.isMacOS) {
+        final ProcessResult result;
+        try {
+          result = Process.runSync('chmod', ['600', destination.absolute.path]);
+        } on ProcessException {
+          throw const FileSystemException('Nao foi possivel restringir permissoes do catalogo');
+        }
+        if (result.exitCode != 0 ||
+            destination.statSync().mode & 0x1ff != 0x180) {
+          throw const FileSystemException('Nao foi possivel restringir permissoes do catalogo');
+        }
+      }
       destination.writeAsBytesSync(bytes, flush: true);
     } catch (_) {
       if (destination.existsSync()) destination.deleteSync();
